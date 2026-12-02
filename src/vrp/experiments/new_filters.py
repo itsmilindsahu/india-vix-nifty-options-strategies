@@ -23,6 +23,7 @@ from vrp.backtest.engine import BacktestEngine
 from vrp.backtest.metrics import compute_performance_metrics
 from vrp.costs.model import CostModel
 from vrp.data.calendar import ExpiryCalendar
+from vrp.experiments.animations import generate_animations
 from vrp.signals.predict import build_signal_features
 from vrp.signals.vrp import compute_vrp
 from vrp.stats.bootstrap import bootstrap_sharpe_and_pnl_ci
@@ -867,6 +868,7 @@ def run_experiments(root: Path, bootstrap_reps: int = 1000) -> dict:
         json.dumps(metadata, indent=2, allow_nan=False, default=str) + "\n",
         encoding="utf-8",
     )
+    generate_animations(root)
     return {"output_dir": output, "metrics": metrics_table, "metadata": metadata, "tests": test_tables}
 
 

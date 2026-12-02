@@ -31,6 +31,9 @@ writes only to this directory.
   annualized volatility; this does not model changed sizing or costs.
 - `heldout_equity_drawdowns.png`, `strategy_comparison.png`, and
   `matched_volatility_comparison.png`: comparison figures.
+- `gifs/`: four animated historical explainers for the trade lifecycle,
+  held-out equity/drawdown, divergence entry decisions, and risk/return
+  comparison. They replay the backtest; they are not live market feeds.
 - `experiment_metadata.json`: data provenance, split, regularization and
   validation rules.
 - `RESEARCH_REPORT.md`: conclusions and interpretation.

@@ -44,6 +44,45 @@ particular holdout. The VIX-scaled strategy had the largest nominal return but
 also exceptionally high volatility and drawdown. These are exploratory
 results from only 24 cycles, not evidence of a robust advantage.
 
+## Animated visual walkthrough
+
+These GIFs animate the **historical held-out backtest** to explain the process;
+they are not live market feeds, streaming signals, or trading instructions.
+They are regenerated automatically when the Update 1 experiment is run.
+
+### Strategy lifecycle
+
+Market observations feed causal signals, a development-selected filter gates
+entry, and the original monthly position is held to expiry before modeled costs
+and net P&L are shown.
+
+![Animated strategy lifecycle](reports/update_1/gifs/strategy_lifecycle.gif)
+
+### Held-out equity and drawdown
+
+The lines reveal each monthly cycle for always-sell, VIX scaling, 5-day VIX
+momentum, VIX–Nifty divergence, and combined Ridge. VIX scaling has the largest
+nominal return, but also far greater volatility and drawdown.
+
+![Animated held-out equity and drawdown](reports/update_1/gifs/heldout_equity.gif)
+
+### Divergence filter decisions
+
+Each dot is the divergence score available at entry. Green means the
+development-selected cutoff passed; grey means the filter skipped the trade.
+Bars show the corresponding net expiry P&L, which is an outcome—not a signal
+known at entry.
+
+![Animated VIX–Nifty divergence decisions](reports/update_1/gifs/divergence_filter_decisions.gif)
+
+### Risk and return
+
+Strategies appear one at a time. The x-axis is annualized volatility, the
+y-axis is annualized net return, color is Sharpe, and larger markers represent
+larger maximum drawdowns. The dashed line marks 5% volatility.
+
+![Animated held-out risk-return comparison](reports/update_1/gifs/heldout_risk_return.gif)
+
 For per-filter statistics, fold results, confidence intervals, regimes,
 matched-volatility analysis, and caveats, see
 [`reports/update_1/RESEARCH_REPORT.md`](reports/update_1/RESEARCH_REPORT.md)
@@ -137,6 +176,7 @@ python -m pytest tests -v
 
 The experiment runs from included processed inputs and Core 1 trade logs; no
 market-data download is required. Outputs are written to `reports/update_1/`.
+This includes four animated GIFs in `reports/update_1/gifs/`.
 Use `--root <project-directory>` to select a project copy and
 `--bootstrap-reps <count>` to set bootstrap repetitions (minimum 100).
 
