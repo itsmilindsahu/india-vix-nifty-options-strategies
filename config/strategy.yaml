@@ -1,0 +1,70 @@
+# Strategy and Signal Configuration for Nifty 50 VRP
+
+general:
+  random_seed: 42
+  underlying_symbol: "NIFTY"
+  instrument_type: "OPTIDX"
+  price_field: "settle_price"            # 'settle_price' or 'close'
+
+vrp_signal:
+  calendar_window_days: 30               # 30 calendar days forward for RV target
+  annualization_trading_days: 252
+  demean: false                          # Default: no demean
+  vix_zscore_lookback: 252               # Past 252 trading days only (no lookahead)
+  vix_zscore_threshold: 0.5              # Default entry filter threshold
+  predicted_vrp_threshold: 0.0           # Filter threshold: predicted VRP > 0
+  predictive_features:
+    - "vix_level"
+    - "vix_zscore"
+    - "realized_vol_21d"
+    - "vix_change_5d"
+  predictive_model_type: "ridge"         # 'ridge' or 'ols'
+  ridge_alpha: 1.0
+
+strategies:
+  straddle:
+    description: "Short ATM Straddle held from entry to monthly expiry"
+    strike_selection: "nearest_atm"
+
+  condor:
+    description: "Iron Condor with short strikes at +/- k*sigma and wings 1 sigma further"
+    k_sigma: 1.0                         # Distance in standard deviations for short strikes
+    wing_sigma_offset: 1.0               # Extra distance in standard deviations for protective wings
+
+rules:
+  always_sell:
+    active: true
+  filtered:
+    active: true
+    condition: "or"                      # 'zscore_only', 'pred_only', 'or', 'and'
+    zscore_min: 0.5
+    pred_vrp_min: 0.002                  # 0.20% variance points
+  vix_scaled:
+    active: true
+    base_lots: 10
+    min_scale: 0.5
+    max_scale: 2.0
+    vix_scale_anchor: 15.0               # Sizing = base_lots * clip(VIX / anchor, min, max)
+
+capital:
+  fixed_capital_inr: 5000000.0           # INR 50 Lakhs base notional capital
+  # Margin proxy: approximates exchange SPAN + exposure margin requirement
+  # TODO: SPAN margin fluctuates with volatility and moneyness. We model margin as a configurable percentage of underlying notional.
+  margin_proxy_pct: 0.20                 # 20% of underlying notional for short options
+  wing_margin_discount_pct: 0.50         # Margin requirement reduction for defined-risk iron condors
+  base_lots: 2                           # Default trading size in contract lots
+
+walk_forward:
+  min_train_months: 36                   # Minimum expanding window training size
+  step_months: 12                        # Step size per walk-forward fold
+  cross_validation_folds: 5
+  held_out_months: 24                    # Final complete cycles reserved for out-of-sample evaluation
+
+regimes:
+  pre_covid_end: "2020-01-31"
+  covid_start: "2020-02-01"
+  covid_end: "2020-06-30"
+  post_covid_start: "2020-07-01"
+  post_covid_end: "2024-09-30"
+  post_sebi_rules_start: "2024-10-01"    # Date of SEBI F&O framework and STT hike implementation
+

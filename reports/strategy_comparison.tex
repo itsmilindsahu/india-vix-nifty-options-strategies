@@ -1,0 +1,17 @@
+\begin{table}
+\caption{Strategy Report: strategy_comparison — simulated_bs: SIMULATED PREMIUMS - not NSE prices}
+\label{tab:performance}
+\begin{tabular}{llrrrrrrrrrrrrrrr}
+\toprule
+Data Mode & Strategy / Rule & Executed Trades & Skipped Trades & Gross PnL (INR) & Net PnL (INR) & Total Costs (INR) & Gross Win Rate (\%) & Net Win Rate (\%) & Gross Ann. Return (\%) & Net Ann. Return (\%) & Gross Volatility (\%) & Net Volatility (\%) & Gross Sharpe & Net Sharpe & Gross Max DD (\%) & Net Max DD (\%) \\
+\midrule
+simulated\_bs: SIMULATED PREMIUMS - not NSE prices & Straddle (always\_sell) & 225 & 0 & 704165.250000 & 673103.800000 & 31061.450000 & 57.800000 & 57.300000 & 0.680000 & 0.650000 & 3.710000 & 3.710000 & -1.500000 & -1.510000 & -9.630000 & -9.660000 \\
+simulated\_bs: SIMULATED PREMIUMS - not NSE prices & Straddle (filtered) & 156 & 69 & 190297.100000 & 168291.980000 & 22005.130000 & 56.400000 & 55.800000 & 0.150000 & 0.120000 & 3.330000 & 3.330000 & -1.840000 & -1.840000 & -9.630000 & -9.660000 \\
+simulated\_bs: SIMULATED PREMIUMS - not NSE prices & Straddle (vix\_scaled) & 225 & 0 & 5159505.900000 & 5023446.020000 & 136059.880000 & 57.800000 & 57.800000 & 2.850000 & 2.700000 & 21.770000 & 21.770000 & -0.040000 & -0.040000 & -52.460000 & -52.580000 \\
+simulated\_bs: SIMULATED PREMIUMS - not NSE prices & Iron Condor (always\_sell) & 225 & 0 & 480443.520000 & 444490.090000 & 35953.440000 & 76.900000 & 76.900000 & 0.500000 & 0.460000 & 1.500000 & 1.500000 & -3.860000 & -3.890000 & -4.050000 & -4.090000 \\
+simulated\_bs: SIMULATED PREMIUMS - not NSE prices & Straddle (Walk-Forward OOS, development) & 151 & 13 & 297975.560000 & 278416.580000 & 19558.980000 & 55.600000 & 55.000000 & 0.390000 & 0.360000 & 3.150000 & 3.150000 & -1.870000 & -1.880000 & -9.630000 & -9.660000 \\
+simulated\_bs: SIMULATED PREMIUMS - not NSE prices & Straddle (selected thresholds, development) & 168 & 32 & 292386.720000 & 270851.250000 & 21535.470000 & 56.500000 & 56.000000 & 0.310000 & 0.280000 & 2.920000 & 2.920000 & -2.040000 & -2.050000 & -9.630000 & -9.660000 \\
+simulated\_bs: SIMULATED PREMIUMS - not NSE prices & Straddle (final held-out OOS) & 20 & 4 & 182003.880000 & 176966.370000 & 5037.510000 & 65.000000 & 65.000000 & 1.620000 & 1.560000 & 6.660000 & 6.660000 & -0.680000 & -0.680000 & -8.240000 & -8.270000 \\
+\bottomrule
+\end{tabular}
+\end{table}

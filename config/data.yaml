@@ -1,0 +1,51 @@
+# Data configuration for Nifty 50 VRP strategy
+data_mode: "simulated_bs"  # real_options, simulated_bs, or synthetic
+data_paths:
+  raw_dir: "data/raw"
+  interim_dir: "data/interim"
+  processed_dir: "data/processed"
+  vix_raw: "data/raw/vix_daily.csv"
+  nifty_cash_raw: "data/raw/nifty50_daily.csv"
+  bhavcopy_pattern: "data/raw/fo*.{csv,zip}"
+
+# Historical Nifty 50 Option Lot Sizes keyed by effective start date.
+# Values below are retained project assumptions, not independently confirmed in
+# this audit. Verify dates and sizes against the NSE contract-specification and
+# circular archives before using real-options results:
+# https://www.nseindia.com/market-data/contract-specifications
+# https://www.nseindia.com/resources/exchange-communication-circulars
+lot_sizes:
+  - effective_from: "2000-06-12"
+    effective_to: "2015-10-29"
+    lot_size: 50
+    comment: "UNCONFIRMED; retained project value. Verify in official NSE contract specifications and circular archive."
+  - effective_from: "2015-10-30"
+    effective_to: "2021-04-29"
+    lot_size: 75
+    comment: "UNCONFIRMED; retained project value. Verify effective date and size in official NSE circular archive."
+  - effective_from: "2021-04-30"
+    effective_to: "2024-04-25"
+    lot_size: 50
+    comment: "UNCONFIRMED; retained project value. Verify effective date and size in official NSE circular archive."
+  - effective_from: "2024-04-26"
+    effective_to: "2024-11-19"
+    lot_size: 25
+    comment: "UNCONFIRMED; retained project value. Verify effective date and size in official NSE circular archive."
+  - effective_from: "2024-11-20"
+    effective_to: "2099-12-31"
+    lot_size: 75
+    comment: "UNCONFIRMED, including current applicability; retained project value. Verify in official NSE contract specifications and circular archive."
+
+# Nifty 50 Strike Interval (Standard strikes are spaced by 50 points, far strikes by 100)
+strike_step: 50
+
+# Target days prior to monthly expiry for entry (held to expiry)
+target_entry_offset_days: 30
+
+# Validation bounds
+validation:
+  min_vix: 5.0
+  max_vix: 100.0
+  max_calendar_gap_days: 5  # flag if missing trading days > 5 (excluding long holiday weekends)
+  put_call_parity_tolerance: 0.15  # relative deviation tolerance for ATM parity sanity check
+

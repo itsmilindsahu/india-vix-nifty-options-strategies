@@ -1,0 +1,9 @@
+strategy,n_paired_cycles,mean_monthly_excess_vs_always_pp,hac_t_stat,hac_p_value,paired_block_bootstrap_mean_ci_low_pp,paired_block_bootstrap_mean_ci_high_pp,interpretation_at_5pct,holm_adjusted_p_value,holm_significant_at_5pct
+New: direct VRP prediction,24,0.0,0.0,1.0,0.0,0.0,not statistically supported,1.0,False
+New: implied-realised spread,24,-0.16162628418222239,-1.6749507642624404,0.09394389227460151,-0.36400996059449703,0.0,not statistically supported,0.7515511381968121,False
+New: VIX momentum 5d,24,0.23081509200658018,0.9654983565196303,0.3342952587666038,-0.19354078837516994,0.7282532464072172,not statistically supported,1.0,False
+New: VIX momentum 10d,24,0.22424652467167486,0.7540161446759152,0.45083952747550504,-0.2929606929793165,0.7864317123088457,not statistically supported,1.0,False
+New: VIX momentum 21d,24,0.16184942734674845,0.6253396924479689,0.5317481341612994,-0.30387005107840537,0.6863759595239406,not statistically supported,1.0,False
+New: downside-risk filter,24,0.22800262723493336,1.1427488339020613,0.253142888011729,0.0,0.652917653581956,not statistically supported,1.0,False
+New: VIX-Nifty divergence,24,0.3597869604613263,1.2504024501350934,0.21115257001200116,-0.13337583658189267,0.8730162427265912,not statistically supported,1.0,False
+New: combined Ridge,24,-0.04543219972190246,-1.1011955225786962,0.270811569981268,-0.13629659916570738,0.0,not statistically supported,1.0,False
