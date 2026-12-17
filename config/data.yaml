@@ -1,5 +1,5 @@
 # Data configuration for Nifty 50 VRP strategy
-data_mode: "simulated_bs"  # real_options, simulated_bs, or synthetic
+data_mode: "real_options"  # real_options, simulated_bs, or synthetic
 data_paths:
   raw_dir: "data/raw"
   interim_dir: "data/interim"

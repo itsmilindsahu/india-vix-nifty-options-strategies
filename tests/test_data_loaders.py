@@ -63,6 +63,24 @@ def test_parse_udiff_bhavcopy():
     assert parsed["settle_price"].tolist() == [205.0, 175.0]
 
 
+def test_parse_current_udiff_bhavcopy_filters_exact_nifty_index_options():
+    csv_data = """TradDt,FinInstrmTp,ISIN,TckrSymb,XpryDt,StrkPric,OptnTp,OpnPric,HghPric,LwPric,ClsPric,SttlmPric,OpnIntrst,TtlTradgVol,UndrlygPric
+2026-11-23,IDO,,NIFTY,2026-11-23,26000,CE,250,300,200,275,275,1000,250,26000
+2026-11-23,IDO,,BANKNIFTY,2026-11-23,53000,CE,600,700,500,650,650,2000,500,53000
+2026-11-23,IDO,,NIFTYNXT50,2026-11-23,80000,PE,400,450,350,375,375,1500,300,80000
+2026-11-23,IDF,,NIFTY,2026-11-23,0,XX,25000,26000,24900,25900,25900,5000,100,25900
+"""
+    raw_df = pd.read_csv(io.StringIO(csv_data))
+    parsed = parse_udiff_bhavcopy(raw_df, symbol_filter="NIFTY")
+
+    assert len(parsed) == 1
+    assert parsed.loc[0, "symbol"] == "NIFTY"
+    assert parsed.loc[0, "instrument"] == "OPTIDX"
+    assert parsed.loc[0, "option_type"] == "CE"
+    assert parsed.loc[0, "settle_price"] == 275.0
+    assert parsed.loc[0, "contracts"] == 250
+
+
 def test_validate_vix_bounds_and_dups():
     good_vix = pd.DataFrame({
         "date": pd.date_range("2023-01-01", periods=5, freq="D"),

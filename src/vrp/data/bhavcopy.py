@@ -2,6 +2,7 @@
 
 import io
 import os
+import re
 import zipfile
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple, Union
@@ -115,7 +116,7 @@ def parse_udiff_bhavcopy(
         return None
 
     inst_col = get_col(["FinInstrmTp", "Instrument", "FININSTRMTP"])
-    symb_col = get_col(["TradgSymb", "Symbol", "TRADGSYMB", "ISIN"])
+    symb_col = get_col(["TckrSymb", "TradgSymb", "Symbol", "TRADGSYMB"])
     trad_dt_col = get_col(["TradDt", "BizDt", "TRADDT"])
     xpry_dt_col = get_col(["XpryDt", "ExpiryDate", "XPRYDT"])
     strk_col = get_col(["StrkPric", "StrikePrice", "STRKPRIC"])
@@ -129,12 +130,21 @@ def parse_udiff_bhavcopy(
     oi_col = get_col(["OpnIntrst", "OpenInterest", "OPNINTRST"])
     und_col = get_col(["UndrlygPric", "FininstrmActlVal", "UnderlyingValue"])
 
-    # Filter instrument and symbol
-    if inst_col and symb_col:
-        mask = df[inst_col].astype(str).str.strip().str.upper() == instrument_filter.upper()
-        # Symbol filter: TradgSymb might be e.g. "NIFTY24DEC24000CE" or underlying "NIFTY"
-        mask &= df[symb_col].astype(str).str.upper().str.contains(symbol_filter.upper())
-        df = df[mask]
+    if inst_col is None or symb_col is None:
+        raise ValueError("UDiFF bhavcopy is missing its instrument or trading-symbol column.")
+
+    instrument_values = df[inst_col].astype(str).str.strip().str.upper()
+    accepted_instruments = {instrument_filter.upper()}
+    if instrument_filter.upper() == "OPTIDX":
+        accepted_instruments.add("IDO")
+    df = df[instrument_values.isin(accepted_instruments)]
+
+    symbols = df[symb_col].astype(str).str.strip().str.upper()
+    if symb_col.strip().upper() == "TCKRSYMB":
+        df = df[symbols == symbol_filter.upper()]
+    else:
+        symbol_pattern = rf"^{re.escape(symbol_filter.upper())}(?:$|\d)"
+        df = df[symbols.str.contains(symbol_pattern, regex=True, na=False)]
 
     if df.empty:
         return pd.DataFrame(columns=CANONICAL_COLUMNS)

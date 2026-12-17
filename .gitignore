@@ -6,5 +6,11 @@ __pycache__/
 .coverage
 htmlcov/
 
-data/raw/
 data/interim/
+data/processed/
+
+reports/*.png
+reports/*.csv
+reports/*.tex
+reports/*.json
+data/raw/bhavcopy/
