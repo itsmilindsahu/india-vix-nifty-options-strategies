@@ -1,0 +1,5 @@
+Strategy,Old premiums,Old executed / skipped,Old net P&L (INR),Old net ann. return (%),Old net volatility (%),Old net Sharpe,Old net max drawdown (%),New premiums,New executed / skipped,New net P&L (INR),New net ann. return (%),New net volatility (%),New net Sharpe,New net max drawdown (%)
+Straddle (always_sell),simulated_bs,24 / 0,339088.42,3.19,7.11,-0.41,-5.61,real NSE options,24 / 0,105029.08,0.8,7.23,-0.73,-5.93
+Straddle (filtered; frozen original thresholds),simulated_bs,20 / 4,176966.37,1.56,6.66,-0.68,-8.27,real NSE options,20 / 4,-45856.7,-0.68,6.76,-1.0,-9.18
+Straddle (vix_scaled),simulated_bs,24 / 0,1540964.87,8.35,36.94,0.25,-31.61,real NSE options,24 / 0,417371.44,-3.4,37.51,-0.06,-36.01
+Iron Condor (always_sell),simulated_bs,24 / 0,8664.42,0.03,3.56,-1.75,-4.09,real NSE options,15 / 9,-86379.19,-0.89,2.59,-2.77,-3.88

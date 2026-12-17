@@ -1,0 +1,10 @@
+Data Mode,Slippage Ticks,Slippage (INR pts),Net Return (%),Ann. Net Return (%),Net Sharpe,Max DD (%),Total Net PnL (INR),Edge Retained
+simulated_bs: SIMULATED PREMIUMS - not NSE prices,0,0.0,13.04,0.66,-1.51,-9.66,678433.8,True
+simulated_bs: SIMULATED PREMIUMS - not NSE prices,1,0.05,12.98,0.65,-1.51,-9.66,675768.8,True
+simulated_bs: SIMULATED PREMIUMS - not NSE prices,2,0.1,12.92,0.65,-1.51,-9.66,673103.8,True
+simulated_bs: SIMULATED PREMIUMS - not NSE prices,4,0.2,12.8,0.64,-1.51,-9.67,667773.8,True
+simulated_bs: SIMULATED PREMIUMS - not NSE prices,6,0.30000000000000004,12.68,0.64,-1.51,-9.67,662443.8,True
+simulated_bs: SIMULATED PREMIUMS - not NSE prices,8,0.4,12.56,0.63,-1.51,-9.68,657113.8,True
+simulated_bs: SIMULATED PREMIUMS - not NSE prices,10,0.5,12.44,0.63,-1.52,-9.69,651783.8,True
+simulated_bs: SIMULATED PREMIUMS - not NSE prices,15,0.75,12.14,0.61,-1.52,-9.7,638458.8,True
+simulated_bs: SIMULATED PREMIUMS - not NSE prices,20,1.0,11.84,0.6,-1.52,-9.71,625133.8,True
