@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import csv
+import hashlib
 import logging
 from datetime import date, timedelta
 from pathlib import Path
-from typing import Dict
+from typing import Dict, Iterable, Optional
 
 import pandas as pd
+import requests
 
 from vrp.data.validate import drop_incomplete_latest_bar
 
@@ -126,6 +129,104 @@ def download_market_data(
         downloaded[series_name] = normalized
 
     return downloaded
+
+
+def _bhavcopy_urls(trade_date: pd.Timestamp) -> Iterable[str]:
+    """Return likely NSE archive URLs, ordered from UDiFF to legacy."""
+    dt = pd.Timestamp(trade_date).normalize()
+    yyyymmdd = dt.strftime("%Y%m%d")
+    ddmonyyyy = dt.strftime("%d%b%Y")
+    mon_upper = dt.strftime("%b").upper()
+    if dt >= pd.Timestamp("2024-07-01"):
+        yield f"https://nsearchives.nseindia.com/content/fo/BhavCopy_NSE_FO_0_0_0_{yyyymmdd}_F_0000.csv.zip"
+    yield f"https://archives.nseindia.com/content/historical/DERIVATIVES/{dt.year}/{mon_upper}/fo{ddmonyyyy}bhav.csv.zip"
+
+
+def download_bhavcopy_date(
+    trade_date: pd.Timestamp | str,
+    raw_dir: Path | str,
+    timeout_seconds: int = 30,
+) -> Optional[Path]:
+    """Download one NSE bhavcopy archive and append an integrity manifest row."""
+    dt = pd.Timestamp(trade_date).normalize()
+    dest_dir = Path(raw_dir) / "bhavcopy"
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    manifest = dest_dir / "MANIFEST.csv"
+
+    for url in _bhavcopy_urls(dt):
+        filename = url.rsplit("/", 1)[-1]
+        target = dest_dir / filename
+        if target.exists():
+            digest = hashlib.sha256(target.read_bytes()).hexdigest()
+            _append_bhavcopy_manifest(manifest, dt, url, digest, "cached")
+            return target
+        try:
+            response = requests.get(
+                url,
+                timeout=timeout_seconds,
+                headers={"User-Agent": "Mozilla/5.0"},
+            )
+            if response.status_code != 200:
+                continue
+            payload = response.content
+            if not payload:
+                continue
+            target.write_bytes(payload)
+            digest = hashlib.sha256(payload).hexdigest()
+            _append_bhavcopy_manifest(manifest, dt, url, digest, "downloaded")
+            return target
+        except requests.RequestException as exc:
+            logger.warning("Bhavcopy download failed for %s: %s", dt.date(), exc)
+    return None
+
+
+def _append_bhavcopy_manifest(
+    manifest: Path,
+    trade_date: pd.Timestamp,
+    url: str,
+    sha256: str,
+    status: str,
+) -> None:
+    fields = ["date", "url", "sha256", "status", "downloaded_at"]
+    exists = manifest.exists()
+    with manifest.open("a", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=fields)
+        if not exists:
+            writer.writeheader()
+        writer.writerow({
+            "date": trade_date.strftime("%Y-%m-%d"),
+            "url": url,
+            "sha256": sha256,
+            "status": status,
+            "downloaded_at": pd.Timestamp.now(tz="UTC").isoformat(),
+        })
+
+
+def download_bhavcopy_range(
+    start: pd.Timestamp | str,
+    end: pd.Timestamp | str,
+    raw_dir: Path | str,
+) -> pd.DataFrame:
+    """Download trading-day archives over an inclusive date range."""
+    start_dt = pd.Timestamp(start).normalize()
+    end_dt = pd.Timestamp(end).normalize()
+    rows = []
+    for dt in pd.bdate_range(start_dt, end_dt):
+        try:
+            path = download_bhavcopy_date(dt, raw_dir)
+            rows.append({
+                "date": dt.strftime("%Y-%m-%d"),
+                "downloaded": path is not None,
+                "path": str(path) if path else "",
+            })
+        except Exception as exc:
+            logger.warning("Could not process bhavcopy date %s: %s", dt.date(), exc)
+            rows.append({
+                "date": dt.strftime("%Y-%m-%d"),
+                "downloaded": False,
+                "path": str(exc),
+            })
+    return pd.DataFrame(rows)
 
 
 if __name__ == "__main__":

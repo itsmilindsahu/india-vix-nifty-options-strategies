@@ -5,6 +5,8 @@ import pytest
 import pandas as pd
 import numpy as np
 
+from vrp.data.download import download_bhavcopy_date
+
 from vrp.data.bhavcopy import (
     CANONICAL_COLUMNS,
     detect_bhavcopy_format,
@@ -33,6 +35,23 @@ def test_drop_incomplete_latest_bar():
     cleaned = drop_incomplete_latest_bar(frame)
 
     assert cleaned["date"].iloc[-1] == pd.Timestamp("2026-11-30")
+
+
+def test_bhavcopy_download_creates_sha_manifest(tmp_path, monkeypatch):
+    class FakeResponse:
+        status_code = 200
+        content = b"archive-fixture"
+
+    monkeypatch.setattr("vrp.data.download.requests.get", lambda *args, **kwargs: FakeResponse())
+
+    path = download_bhavcopy_date("2025-01-28", tmp_path)
+
+    assert path is not None
+    assert path.exists()
+    manifest = tmp_path / "bhavcopy" / "MANIFEST.csv"
+    assert manifest.exists()
+    manifest_text = manifest.read_text(encoding="utf-8")
+    assert "sha256" in manifest_text
 
 
 def test_detect_bhavcopy_format():

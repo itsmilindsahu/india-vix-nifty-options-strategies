@@ -9,6 +9,11 @@ from vrp.data.bhavcopy import (
 )
 from vrp.data.calendar import ExpiryCalendar, ExpiryCycle
 from vrp.data.loaders import fetch_nse_url_gracefully, load_india_vix, load_nifty_cash
+from vrp.data.download import (
+    download_bhavcopy_date,
+    download_bhavcopy_range,
+    download_market_data,
+)
 from vrp.data.synthetic import SYNTHETIC_LABEL, generate_synthetic_market_data
 from vrp.data.validate import (
     DataValidationError,
@@ -28,6 +33,9 @@ __all__ = [
     "load_india_vix",
     "load_nifty_cash",
     "fetch_nse_url_gracefully",
+    "download_bhavcopy_date",
+    "download_bhavcopy_range",
+    "download_market_data",
     "generate_synthetic_market_data",
     "SYNTHETIC_LABEL",
     "DataValidationError",

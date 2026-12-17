@@ -29,3 +29,11 @@ headline metrics.
   is not presented as verified official data.
 - Slippage is available as 0-, 2-, and 4-tick sensitivity levels.
 - Validation: `python -m pytest tests -v` passed, 53 tests.
+
+## WP2 - Real options pipeline
+
+- Added `download_bhavcopy_date` and `download_bhavcopy_range` with SHA-256
+  `MANIFEST.csv` caching and resume-by-cached-file behavior.
+- Added parser coverage for legacy and UDiFF NSE F&O formats.
+- NSE URL patterns and archive availability remain UNVERIFIED until download
+  responses are logged by a real run.
