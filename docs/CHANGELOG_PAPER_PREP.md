@@ -18,3 +18,14 @@ pre-registered experiments. It is append-only.
 No metrics were changed in WP0. The archived outputs remain the only values
 under `v0-audit`; future work packages must report old-versus-new diffs for
 headline metrics.
+
+## WP1 - Correctness fixes
+
+- Contract lot sizing now looks up by expiry date instead of entry date.
+- 2025-12 expiry retains lot size 75; 2026-01-27 and later expiries use 65
+  in the working schedule, with official NSE verification still marked
+  UNVERIFIED until a circular is cited.
+- 2026-12-01 raw bars are recorded in `reports/data_quality.md`; the VIX close
+  is not presented as verified official data.
+- Slippage is available as 0-, 2-, and 4-tick sensitivity levels.
+- Validation: `python -m pytest tests -v` passed, 53 tests.

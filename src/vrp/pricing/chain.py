@@ -98,5 +98,11 @@ def lookup_option_quote(
         "open_interest": int(row.get("open_interest", 0)),
         "settle_price": float(row.get("settle_price", price)),
         "close": float(row.get("close", price)),
+        "spread_proxy": (
+            max(float(row["high"]) - float(row["low"]), 0.0) / 2.0
+            if "high" in row.index and "low" in row.index
+            and pd.notna(row["high"]) and pd.notna(row["low"])
+            else 0.0
+        ),
     }
 

@@ -135,6 +135,7 @@ class IronCondorStrategy(BaseStrategy):
                 qty=total_qty,
                 contracts=contracts,
                 open_interest=open_interest,
+                spread_proxy=quote.get("spread_proxy", 0.0) if not is_simulated_bs else 0.0,
             )
             legs.append(leg)
 

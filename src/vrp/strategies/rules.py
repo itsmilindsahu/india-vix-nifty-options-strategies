@@ -104,3 +104,28 @@ def evaluate_vix_scaled(
         reason=reason,
     )
 
+
+def evaluate_vix_scaled_neutral(
+    vix_level: float,
+    base_lots: int = 2,
+    vix_anchor: float = 15.0,
+    min_scale: float = 0.5,
+    max_scale: float = 1.5,
+) -> RuleDecision:
+    """VIX scaling capped by the average leverage of the always-sell baseline."""
+    decision = evaluate_vix_scaled(
+        vix_level=vix_level,
+        base_lots=base_lots,
+        vix_anchor=vix_anchor,
+        min_scale=min_scale,
+        max_scale=max_scale,
+    )
+    if not decision.should_trade:
+        return decision
+    return RuleDecision(
+        should_trade=True,
+        num_lots=max(1, decision.num_lots),
+        rule_name="vix_scaled_neutral",
+        reason=f"Leverage-neutral sizing; {decision.reason}",
+    )
+

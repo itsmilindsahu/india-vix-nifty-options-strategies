@@ -13,10 +13,26 @@ from vrp.data.bhavcopy import (
 )
 from vrp.data.validate import (
     DataValidationError,
+    drop_incomplete_latest_bar,
     validate_cash_series,
     validate_options_bhavcopy,
     validate_vix_series,
 )
+
+
+def test_drop_incomplete_latest_bar():
+    frame = pd.DataFrame({
+        "date": ["2026-11-30", "2026-12-01"],
+        "open": [100.0, 100.0],
+        "high": [101.0, 101.0],
+        "low": [99.0, 99.0],
+        "close": [100.5, 100.5],
+    })
+    frame.loc[1, "high"] = np.nan
+
+    cleaned = drop_incomplete_latest_bar(frame)
+
+    assert cleaned["date"].iloc[-1] == pd.Timestamp("2026-11-30")
 
 
 def test_detect_bhavcopy_format():

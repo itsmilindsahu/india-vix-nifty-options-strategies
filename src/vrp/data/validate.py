@@ -13,6 +13,24 @@ class DataValidationError(ValueError):
     pass
 
 
+def drop_incomplete_latest_bar(df: pd.DataFrame) -> pd.DataFrame:
+    """Drop the latest bar when OHLC values are incomplete or intraday-looking."""
+    if df.empty:
+        return df.copy()
+    result = df.copy()
+    required = [column for column in ("open", "high", "low", "close") if column in result.columns]
+    if "date" not in result.columns or not required:
+        return result
+    result["date"] = pd.to_datetime(result["date"], errors="coerce")
+    result = result.sort_values("date").reset_index(drop=True)
+    latest = result.iloc[-1:]
+    incomplete = latest[required].isna().any(axis=1)
+    zero = (latest[required] <= 0).any(axis=1)
+    if bool(incomplete.iloc[0]) or bool(zero.iloc[0]):
+        return result.iloc[:-1].copy()
+    return result
+
+
 def validate_vix_series(
     df: pd.DataFrame,
     min_vix: float = 5.0,

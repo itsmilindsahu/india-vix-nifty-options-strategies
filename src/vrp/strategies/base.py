@@ -20,6 +20,7 @@ class TradeLeg:
     qty: int                # Total number of contract units (lots * lot_size)
     contracts: int = 0      # Volume traded at entry in market
     open_interest: int = 0  # OI at entry
+    spread_proxy: float = 0.0  # Observed high-low spread proxy per premium unit
 
     @property
     def gross_pnl(self) -> float:

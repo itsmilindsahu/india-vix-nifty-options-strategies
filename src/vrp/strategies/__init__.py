@@ -8,6 +8,7 @@ from vrp.strategies.rules import (
     evaluate_always_sell,
     evaluate_filtered,
     evaluate_vix_scaled,
+    evaluate_vix_scaled_neutral,
 )
 from vrp.strategies.sizing import calculate_trade_margin, populate_capital_and_returns
 
@@ -21,6 +22,7 @@ __all__ = [
     "evaluate_always_sell",
     "evaluate_filtered",
     "evaluate_vix_scaled",
+    "evaluate_vix_scaled_neutral",
     "calculate_trade_margin",
     "populate_capital_and_returns",
 ]

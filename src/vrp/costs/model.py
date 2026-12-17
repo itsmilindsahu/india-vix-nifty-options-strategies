@@ -124,6 +124,12 @@ class CostModel:
             # Entry slippage
             if slip_mode == "ticks":
                 leg_slip_per_unit = slippage_ticks * 0.05
+            elif slip_mode == "bhav_spread":
+                observed_spread = float(getattr(leg, "spread_proxy", 0.0))
+                if observed_spread > 0:
+                    leg_slip_per_unit = observed_spread
+                else:
+                    leg_slip_per_unit = slippage_ticks * 0.05
             else:  # bps
                 bps = float(self.slippage_config.get("bps_rate", 0.0050))
                 leg_slip_per_unit = leg.entry_price * bps

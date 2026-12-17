@@ -23,7 +23,8 @@ def _monthly_expiry_dates(trading_dates: pd.DatetimeIndex) -> list[pd.Timestamp]
             target_expiry -= pd.Timedelta(days=1)
         if target_expiry > dates[-1]:
             continue
-
+        # Holiday rollback: use the last observed trading date on or before
+        # the standard expiry weekday.
         month_dates = dates[(dates.to_period("M") == month) & (dates <= target_expiry)]
         if not month_dates.empty:
             monthly_dates.append(pd.Timestamp(month_dates[-1]))

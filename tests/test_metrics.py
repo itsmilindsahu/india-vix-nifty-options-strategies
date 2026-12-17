@@ -67,3 +67,25 @@ def test_fixed_capital_returns_hand_computed_example():
     np.testing.assert_allclose(metrics.total_return, expected_equity[-1] - 1.0)
     np.testing.assert_allclose(metrics.max_drawdown, (expected_equity[1] / expected_equity[0]) - 1.0)
 
+
+def test_three_sharpe_definitions_are_reported():
+    pnl = np.array([1000.0, -500.0, 750.0])
+    returns = fixed_capital_returns(pnl, fixed_capital=100000.0)
+    trade_meta = pd.DataFrame({
+        "margin_required": [20000.0, 20000.0, 20000.0],
+    })
+
+    metrics = compute_performance_metrics(
+        returns,
+        pnl_series=pnl,
+        trade_meta=trade_meta,
+        fixed_capital=100000.0,
+        risk_free_rate=0.065,
+        cash_yield_rate=0.04,
+    )
+
+    assert np.isfinite(metrics.fixed_capital_sharpe)
+    assert np.isfinite(metrics.margin_sharpe_excess_zero)
+    assert np.isfinite(metrics.fixed_plus_cash_yield_sharpe)
+    assert metrics.fixed_capital_sharpe != metrics.margin_sharpe_excess_zero
+

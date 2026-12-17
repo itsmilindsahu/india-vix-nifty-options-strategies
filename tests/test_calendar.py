@@ -3,6 +3,7 @@
 import pytest
 import pandas as pd
 from vrp.data.calendar import ExpiryCalendar
+from vrp.data.simulated_options import _monthly_expiry_dates
 
 
 def test_lot_size_lookup(config_data_path):
@@ -22,6 +23,33 @@ def test_lot_size_lookup(config_data_path):
 
     # Dec 2024: 75
     assert cal.get_lot_size(pd.Timestamp("2024-12-05")) == 75
+
+
+def test_lot_size_uses_contract_expiry_not_entry(config_data_path):
+    cal = ExpiryCalendar(config_data_path)
+
+    assert cal.get_lot_size(pd.Timestamp("2025-12-30")) == 75
+    assert cal.get_lot_size(pd.Timestamp("2026-01-27")) == 65
+
+    mock_bhavcopy = pd.DataFrame({
+        "date": [pd.Timestamp("2025-11-27"), pd.Timestamp("2025-12-29")],
+        "expiry": [pd.Timestamp("2025-12-30"), pd.Timestamp("2026-01-27")],
+    })
+    trading_dates = pd.DatetimeIndex([
+        pd.Timestamp("2025-11-27"),
+        pd.Timestamp("2025-12-29"),
+        pd.Timestamp("2025-12-30"),
+        pd.Timestamp("2026-01-27"),
+    ])
+
+    cycles = cal.derive_monthly_cycles(
+        mock_bhavcopy,
+        trading_calendar=trading_dates,
+        target_offset_days=30,
+    )
+    by_id = {cycle.cycle_id: cycle for cycle in cycles}
+    assert by_id["2025-12"].lot_size == 75
+    assert by_id["2026-01"].lot_size == 65
 
 
 def test_monthly_expiry_derivation_and_holiday_shift():
@@ -61,4 +89,13 @@ def test_monthly_expiry_derivation_and_holiday_shift():
     assert c3.cycle_id == "2023-03"
     assert c3.expiry_date == pd.Timestamp("2023-03-29")
     assert c3.is_holiday_shifted is True
+
+
+def test_simulated_and_empirical_calendar_share_tuesday_rule():
+    trading_dates = pd.date_range("2025-08-01", "2025-10-31", freq="B")
+    expiries = _monthly_expiry_dates(trading_dates)
+
+    assert pd.Timestamp("2025-08-28") in expiries
+    assert pd.Timestamp("2025-09-30") in expiries
+    assert pd.Timestamp("2025-10-28") in expiries
 

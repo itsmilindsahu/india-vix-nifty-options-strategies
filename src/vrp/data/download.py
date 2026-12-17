@@ -9,6 +9,8 @@ from typing import Dict
 
 import pandas as pd
 
+from vrp.data.validate import drop_incomplete_latest_bar
+
 logger = logging.getLogger(__name__)
 
 TICKERS = {"vix": "^INDIAVIX", "nifty": "^NSEI"}
@@ -94,6 +96,14 @@ def download_market_data(
                 multi_level_index=False,
             )
             normalized = _normalize_yfinance_frame(frame, ticker)
+            cleaned = drop_incomplete_latest_bar(
+                normalized.rename(
+                    columns={"Date": "date", "Open": "open", "High": "high", "Low": "low", "Close": "close"}
+                )
+            )
+            normalized = cleaned.rename(
+                columns={"date": "Date", "open": "Open", "high": "High", "low": "Low", "close": "Close"}
+            )
         except Exception as exc:
             raise MarketDataDownloadError(
                 f"Could not download {ticker} daily history: {exc}"

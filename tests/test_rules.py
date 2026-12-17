@@ -1,6 +1,10 @@
 import numpy as np
 
-from vrp.strategies.rules import evaluate_filtered, evaluate_vix_scaled
+from vrp.strategies.rules import (
+    evaluate_filtered,
+    evaluate_vix_scaled,
+    evaluate_vix_scaled_neutral,
+)
 
 
 def test_vix_scaled_position_size_changes_across_anchor():
@@ -48,3 +52,15 @@ def test_vix_scaled_rule_treats_missing_vix_as_warmup_skip():
     assert not decision.should_trade
     assert decision.num_lots == 0
     assert "warm-up" in decision.reason
+
+
+def test_vix_scaled_neutral_sizing_enforces_margin_cap():
+    neutral = evaluate_vix_scaled_neutral(
+        vix_level=30.0,
+        base_lots=2,
+        vix_anchor=15.0,
+        min_scale=0.5,
+        max_scale=1.5,
+    )
+    assert neutral.rule_name == "vix_scaled_neutral"
+    assert neutral.num_lots <= 3

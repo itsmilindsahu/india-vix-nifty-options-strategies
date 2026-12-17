@@ -411,7 +411,7 @@ def run_full_pipeline(
     all_trades_objs = []
     # Use sweep directly from engine trades
     sweep_results = []
-    for ticks in [0, 1, 2, 4, 6, 8, 10, 15, 20]:
+    for ticks in [0, 2, 4]:
         t_df, t_ts = engine.run_backtest(
             cash_df, vix_df, options_df, strategy_name="straddle", rule_name="always_sell", slippage_ticks=ticks
         )

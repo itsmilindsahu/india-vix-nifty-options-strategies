@@ -45,6 +45,13 @@ rules:
     min_scale: 0.5
     max_scale: 2.0
     vix_scale_anchor: 15.0               # Sizing = base_lots * clip(VIX / anchor, min, max)
+    legacy_levered_name: "vix_scaled_levered"
+  vix_scaled_neutral:
+    active: true
+    base_lots: 2
+    min_scale: 0.5
+    max_scale: 1.5
+    vix_scale_anchor: 15.0
 
 capital:
   fixed_capital_inr: 5000000.0           # INR 50 Lakhs base notional capital

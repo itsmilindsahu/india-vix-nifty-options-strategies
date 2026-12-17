@@ -101,9 +101,11 @@ class ExpiryCalendar:
             # Check if expiry day was shifted due to a trading holiday (traditional NSE expiry is Thursday = weekday 3)
             weekday_idx = exp_date.weekday()
             weekday_name = exp_date.strftime("%A")
-            is_shifted = weekday_idx != 3  # Non-Thursday indicates holiday shift
+            standard_weekday = 1 if exp_date >= pd.Timestamp("2025-09-01") else 3
+            is_shifted = weekday_idx != standard_weekday
 
-            lot_size = self.get_lot_size(entry_actual)
+            # Contract specifications are keyed to the expiry date, not entry date.
+            lot_size = self.get_lot_size(exp_date)
 
             cycles.append(
                 ExpiryCycle(

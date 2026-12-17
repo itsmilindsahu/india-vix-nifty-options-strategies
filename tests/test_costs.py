@@ -99,3 +99,32 @@ def test_effective_date_schedule_switching(config_costs_path):
     s3 = cost_model.get_schedule_for_date(pd.Timestamp("2024-11-01"))
     assert s3["stt_sell_premium_rate"] == 0.0010
 
+
+def test_bhav_spread_proxy_replaces_flat_tick(config_costs_path):
+    cost_model = CostModel(config_costs_path)
+    cost_model.slippage_config["mode"] = "bhav_spread"
+    trade = StrategyTrade(
+        cycle_id="2025-01",
+        strategy_name="straddle",
+        rule_name="always_sell",
+        entry_date=pd.Timestamp("2024-12-31"),
+        expiry_date=pd.Timestamp("2025-01-30"),
+        spot_entry=24000.0,
+        spot_expiry=24000.0,
+        vix_entry=14.0,
+        vix_zscore=0.0,
+        predicted_vrp=0.0,
+        num_lots=1,
+        lot_size=75,
+        total_qty=75,
+    )
+    trade.legs = [
+        TradeLeg("CE", 24000.0, -1, 100.0, 0.0, 75, spread_proxy=2.0),
+        TradeLeg("PE", 24000.0, -1, 100.0, 0.0, 75, spread_proxy=2.0),
+    ]
+    trade.gross_pnl = 15000.0
+
+    breakdown = cost_model.compute_trade_costs(trade)
+
+    assert breakdown.slippage == 300.0
+

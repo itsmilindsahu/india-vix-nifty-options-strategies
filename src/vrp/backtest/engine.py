@@ -16,7 +16,12 @@ from vrp.signals.predict import WalkForwardVrpPredictor, build_signal_features
 from vrp.signals.vrp import compute_vrp
 from vrp.strategies.base import BaseStrategy, StrategyTrade
 from vrp.strategies.condor import IronCondorStrategy
-from vrp.strategies.rules import evaluate_always_sell, evaluate_filtered, evaluate_vix_scaled
+from vrp.strategies.rules import (
+    evaluate_always_sell,
+    evaluate_filtered,
+    evaluate_vix_scaled,
+    evaluate_vix_scaled_neutral,
+)
 from vrp.strategies.sizing import populate_capital_and_returns
 from vrp.strategies.straddle import ShortAtmStraddleStrategy
 
@@ -139,6 +144,15 @@ class BacktestEngine:
                     vix_anchor=sp.get("vix_scale_anchor", 15.0),
                     min_scale=sp.get("min_scale", 0.5),
                     max_scale=sp.get("max_scale", 2.0),
+                )
+            elif rule_name == "vix_scaled_neutral":
+                sp = scale_params or self.config.get("rules", {}).get("vix_scaled_neutral", {})
+                decision = evaluate_vix_scaled_neutral(
+                    vix_level=vix_entry,
+                    base_lots=int(sp.get("base_lots", self.base_lots)),
+                    vix_anchor=sp.get("vix_scale_anchor", 15.0),
+                    min_scale=sp.get("min_scale", 0.5),
+                    max_scale=sp.get("max_scale", 1.5),
                 )
             else:
                 raise ValueError(f"Unknown rule: {rule_name}")

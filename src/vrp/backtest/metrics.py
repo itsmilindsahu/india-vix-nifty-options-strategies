@@ -31,6 +31,9 @@ class PerformanceTearSheet:
     kurtosis: float
     cvar_5pct: float
     tail_loss_trades: List[dict]
+    fixed_capital_sharpe: float = 0.0
+    margin_sharpe_excess_zero: float = 0.0
+    fixed_plus_cash_yield_sharpe: float = 0.0
 
     def to_dict(self) -> dict:
         return {
@@ -56,6 +59,9 @@ class PerformanceTearSheet:
             "kurtosis": self.kurtosis,
             "cvar_5pct_pct": self.cvar_5pct * 100.0,
             "tail_loss_count": len(self.tail_loss_trades),
+            "fixed_capital_sharpe_excess_rf": self.fixed_capital_sharpe,
+            "margin_sharpe_excess_zero": self.margin_sharpe_excess_zero,
+            "fixed_plus_cash_yield_sharpe": self.fixed_plus_cash_yield_sharpe,
         }
 
 
@@ -77,6 +83,9 @@ def compute_performance_metrics(
     trade_meta: Optional[pd.DataFrame] = None,
     risk_free_rate: float = 0.065,
     annualization_factor: float = 12.0,  # 12 monthly cycles per year
+    fixed_capital: float = 5_000_000.0,
+    margin_series: Optional[Union[pd.Series, np.ndarray]] = None,
+    cash_yield_rate: float = 0.0,
 ) -> PerformanceTearSheet:
     """
     Compute rigorous quantitative performance metrics on monthly strategy return vectors.
@@ -107,6 +116,47 @@ def compute_performance_metrics(
     rf_monthly = (1.0 + risk_free_rate) ** (1.0 / annualization_factor) - 1.0
     excess_rets = rets - rf_monthly
     sharpe = float((np.mean(excess_rets) / std_ret) * np.sqrt(annualization_factor)) if std_ret > 1e-8 else 0.0
+
+    # Return on required margin, with excess return over zero.
+    if margin_series is not None:
+        margin_rets = np.asarray(margin_series, dtype=np.float64)
+        margin_rets = margin_rets[~np.isnan(margin_rets)]
+    elif trade_meta is not None and "margin_required" in trade_meta.columns:
+        margin_rets = np.asarray(
+            pd.to_numeric(trade_meta["margin_required"], errors="coerce").fillna(0.0)
+            / fixed_capital,
+            dtype=np.float64,
+        )
+        pnl_for_margin = np.asarray(pnl_series, dtype=np.float64) if pnl_series is not None else rets * fixed_capital
+        margin_rets = np.divide(
+            pnl_for_margin,
+            np.asarray(trade_meta["margin_required"], dtype=np.float64),
+            out=np.zeros_like(pnl_for_margin),
+            where=np.asarray(trade_meta["margin_required"], dtype=np.float64) > 0,
+        )
+    else:
+        margin_rets = rets
+    margin_std = float(np.std(margin_rets, ddof=1)) if len(margin_rets) > 1 else 0.0
+    margin_sharpe = (
+        float(np.mean(margin_rets) / margin_std * np.sqrt(annualization_factor))
+        if margin_std > 1e-8
+        else 0.0
+    )
+
+    # Fixed-capital P&L plus monthly cash yield on idle capital.
+    cash_monthly = (1.0 + cash_yield_rate) ** (1.0 / annualization_factor) - 1.0
+    if trade_meta is not None and "margin_required" in trade_meta.columns:
+        margins = np.asarray(pd.to_numeric(trade_meta["margin_required"], errors="coerce").fillna(0.0))
+        idle_fraction = np.clip((fixed_capital - margins) / fixed_capital, 0.0, 1.0)
+        fixed_plus_cash_rets = rets + idle_fraction * cash_monthly
+    else:
+        fixed_plus_cash_rets = rets
+    cash_std = float(np.std(fixed_plus_cash_rets, ddof=1)) if len(fixed_plus_cash_rets) > 1 else 0.0
+    fixed_plus_cash_sharpe = (
+        float(np.mean(fixed_plus_cash_rets) / cash_std * np.sqrt(annualization_factor))
+        if cash_std > 1e-8
+        else 0.0
+    )
 
     # Sortino Ratio (downside deviation relative to rf_monthly)
     downside_diff = np.minimum(rets - rf_monthly, 0.0)
@@ -194,5 +244,8 @@ def compute_performance_metrics(
         kurtosis=kurt,
         cvar_5pct=cvar_5,
         tail_loss_trades=tail_trade_records,
+        fixed_capital_sharpe=sharpe,
+        margin_sharpe_excess_zero=margin_sharpe,
+        fixed_plus_cash_yield_sharpe=fixed_plus_cash_sharpe,
     )
 

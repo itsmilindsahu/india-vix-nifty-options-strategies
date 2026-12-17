@@ -102,6 +102,7 @@ class ShortAtmStraddleStrategy(BaseStrategy):
             qty=total_qty,
             contracts=ce_entry["contracts"],
             open_interest=ce_entry["open_interest"],
+            spread_proxy=ce_entry.get("spread_proxy", 0.0),
         )
 
         put_leg = TradeLeg(
@@ -113,6 +114,7 @@ class ShortAtmStraddleStrategy(BaseStrategy):
             qty=total_qty,
             contracts=pe_entry["contracts"],
             open_interest=pe_entry["open_interest"],
+            spread_proxy=pe_entry.get("spread_proxy", 0.0),
         )
 
         trade.legs = [call_leg, put_leg]

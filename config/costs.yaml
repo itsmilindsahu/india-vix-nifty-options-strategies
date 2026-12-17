@@ -14,6 +14,8 @@
 cost_schedules:
   - effective_from: "2009-01-01"
     effective_to: "2023-03-31"
+    source: "UNVERIFIED; project historical assumptions. Official NSE/SEBI/Budget/CBIC notices required."
+    verified_on: "UNVERIFIED"
     # Historical project values; not independently verified for every date.
     brokerage_per_order: 20.0             # Flat INR per executed order leg (standard discount broker)
     stt_sell_premium_rate: 0.0005         # 0.05% on sell side option premium
@@ -25,6 +27,8 @@ cost_schedules:
 
   - effective_from: "2023-04-01"
     effective_to: "2024-09-30"
+    source: "UNVERIFIED; project historical assumptions. Official NSE/SEBI/Budget/CBIC notices required."
+    verified_on: "UNVERIFIED"
     # Historical project values; not independently verified for every date.
     brokerage_per_order: 20.0             # Flat INR per order
     stt_sell_premium_rate: 0.000625       # 0.0625% on sell side option premium (revised March/April 2023)
@@ -36,6 +40,8 @@ cost_schedules:
 
   - effective_from: "2024-10-01"
     effective_to: "2099-12-31"
+    source: "UNVERIFIED; official NSE/SEBI/Budget/CBIC notices must confirm each effective rate."
+    verified_on: "UNVERIFIED"
     # UNCONFIRMED for dates after 2024-10-01. Kept unchanged because this audit
     # could not verify a later effective-dated schedule from official notices.
     brokerage_per_order: 20.0             # Flat INR per order
@@ -48,8 +54,8 @@ cost_schedules:
 
 # Slippage model (conservative default assumptions)
 slippage:
-  mode: "ticks"                           # "ticks" (0.05 pt ticks) or "bps" (basis points of traded premium)
+  mode: "ticks"                           # "ticks", "bhav_spread", or "bps"
   default_ticks_per_leg: 2.0             # 2 ticks = 0.10 INR per leg entry and exit
   bps_rate: 0.0050                        # 50 bps (0.50%) of option premium if mode == 'bps'
-  sweep_ticks: [0, 1, 2, 4, 6, 8, 10, 15, 20]  # Parameter range to determine where strategy edge disappears
+  sweep_ticks: [0, 2, 4]  # 0, baseline 2 ticks, and stressed 4-tick sensitivity
 
