@@ -37,3 +37,11 @@ headline metrics.
 - Added parser coverage for legacy and UDiFF NSE F&O formats.
 - NSE URL patterns and archive availability remain UNVERIFIED until download
   responses are logged by a real run.
+
+## WP4 - Pre-registration
+
+- Added `docs/PREREGISTRATION.md` with five fixed hypotheses H1-H5.
+- Added the H5 fade feature with `[1, lagged VIX, negative Nifty, positive Nifty]`
+  regression design.
+- H4 remain the current negative/avoid residual sign.
+- Threshold grid and no-real-holdout-tuning rule are fixed before real runs.

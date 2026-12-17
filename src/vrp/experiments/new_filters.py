@@ -100,6 +100,42 @@ def _asymmetric_vix_residual(
     return residuals
 
 
+def _asymmetric_vix_residual_fade(
+    index_returns: np.ndarray,
+    vix_returns: np.ndarray,
+    lagged_vix: np.ndarray,
+    window: int = 252,
+    minimum: int = 120,
+) -> np.ndarray:
+    """Regression residual with lagged VIX and asymmetric Nifty downside/upside terms."""
+    residuals = np.full(len(index_returns), np.nan)
+    for i in range(minimum, len(index_returns)):
+        start = max(0, i - window)
+        prior_x = np.asarray(index_returns[start:i], dtype=float)
+        prior_vix = np.asarray(lagged_vix[start:i], dtype=float)
+        prior_y = np.asarray(vix_returns[start:i], dtype=float)
+        valid = np.isfinite(prior_x) & np.isfinite(prior_vix) & np.isfinite(prior_y)
+        if valid.sum() < 60:
+            continue
+        x = prior_x[valid]
+        design = np.column_stack((
+            np.ones(len(x)),
+            prior_vix[valid],
+            np.minimum(x, 0.0),
+            np.maximum(x, 0.0),
+        ))
+        coefficients, *_ = np.linalg.lstsq(design, prior_y[valid], rcond=None)
+        current = np.array([
+            1.0,
+            lagged_vix[i],
+            min(index_returns[i], 0.0),
+            max(index_returns[i], 0.0),
+        ])
+        if np.isfinite(current).all():
+            residuals[i] = vix_returns[i] - float(current @ coefficients)
+    return residuals
+
+
 def build_filter_features(cash_df: pd.DataFrame, vix_df: pd.DataFrame) -> pd.DataFrame:
     """Build entry-date signals using only market observations available by that date."""
     frame = pd.merge(
@@ -140,6 +176,16 @@ def build_filter_features(cash_df: pd.DataFrame, vix_df: pd.DataFrame) -> pd.Dat
     frame["vix_nifty_asymmetric_residual"] = residual
     residual_std = pd.Series(residual).shift(1).rolling(252, min_periods=60).std()
     frame["vix_nifty_divergence_favorable"] = -pd.Series(residual) / residual_std
+    fade_residual = _asymmetric_vix_residual_fade(
+        frame["nifty_log_return"].to_numpy(dtype=float),
+        frame["vix_log_return"].to_numpy(dtype=float),
+        frame["vix_close"].shift(1).to_numpy(dtype=float),
+    )
+    frame["vix_nifty_divergence_fade_residual"] = fade_residual
+    fade_residual_std = (
+        pd.Series(fade_residual).shift(1).rolling(252, min_periods=60).std()
+    )
+    frame["vix_nifty_divergence_fade"] = pd.Series(fade_residual) / fade_residual_std
     return frame
 
 

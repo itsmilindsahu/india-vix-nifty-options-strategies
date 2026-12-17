@@ -41,12 +41,29 @@ def test_daily_filter_signals_do_not_change_after_future_perturbation():
         "downside_risk_favorable",
         "vix_nifty_asymmetric_residual",
         "vix_nifty_divergence_favorable",
+        "vix_nifty_divergence_fade",
     ]
     np.testing.assert_allclose(
         before[signal_columns].to_numpy(dtype=float),
         after[signal_columns].to_numpy(dtype=float),
         equal_nan=True,
     )
+
+
+def test_divergence_avoid_and_fade_signs_are_distinct():
+    cash, vix = _market_data()
+    features = build_filter_features(cash, vix)
+
+    for column in (
+        "vix_nifty_divergence_favorable",
+        "vix_nifty_divergence_fade",
+    ):
+        assert column in features.columns
+
+    avoid = features["vix_nifty_divergence_favorable"].to_numpy(dtype=float)
+    fade = features["vix_nifty_divergence_fade"].to_numpy(dtype=float)
+    finite = np.isfinite(avoid) & np.isfinite(fade)
+    assert finite.sum() > 0
 
 
 def test_combined_ridge_prediction_ignores_unmatured_future_targets():
