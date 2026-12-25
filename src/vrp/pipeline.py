@@ -102,6 +102,7 @@ def run_full_pipeline(
     data_mode_override: str | None = None,
     frozen_filter_params: dict | None = None,
     options_start_date: str | None = None,
+    expiry_start_date: str | None = None,
 ) -> dict:
     """Run full reproducible backtesting, statistical validation, and reporting pipeline."""
     cfg_dir = _repo_path(config_dir, "config")
@@ -227,6 +228,11 @@ def run_full_pipeline(
                     ].reset_index(drop=True)
                 data_mode = "simulated_bs"
                 data_source += " plus Black-Scholes simulated premiums"
+
+    if expiry_start_date is not None and not options_df.empty:
+        options_df = options_df[
+            pd.to_datetime(options_df["expiry"]) >= pd.Timestamp(expiry_start_date)
+        ].reset_index(drop=True)
 
     is_synthetic = data_mode == "synthetic"
     mode_label = get_data_mode_label(data_mode)
