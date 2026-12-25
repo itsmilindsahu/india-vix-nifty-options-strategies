@@ -55,6 +55,8 @@ rules:
 
 capital:
   fixed_capital_inr: 5000000.0           # INR 50 Lakhs base notional capital
+  risk_free_rate: 0.065                  # Annual risk-free benchmark for collateral-excess Sharpe
+  collateral_yield_rate: 0.065           # Annual yield on capital not reserved as modeled margin
   # Margin proxy: approximates exchange SPAN + exposure margin requirement
   # TODO: SPAN margin fluctuates with volatility and moneyness. We model margin as a configurable percentage of underlying notional.
   margin_proxy_pct: 0.20                 # 20% of underlying notional for short options

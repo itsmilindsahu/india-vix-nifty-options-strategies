@@ -47,3 +47,17 @@ by ID, and writes input/config/output hashes plus the Git commit to a manifest.
 The 24-cycle NSE signal analysis is explicitly exploratory and uses thresholds
 frozen from simulated-premium development data. The regenerated metric changes
 will be filled in after running the target.
+
+## P1.1: fixed-capital returns and Sharpe definitions
+
+Cycle returns now add against the fixed initial capital, and drawdown includes
+initial capital as the first peak. Reports expose option-P&L Sharpe with no
+risk-free subtraction and collateral-excess Sharpe with 6.5% annual yield on
+unreserved capital less a 6.5% annual risk-free rate. The margin proxy is 20%
+of underlying notional; no separate debit financing charge is modeled.
+
+## P1.2: scaled Ridge forecast
+
+The walk-forward Ridge now fits a `StandardScaler` and Ridge pipeline on each
+training window only. The count of Direct VRP skips will be recorded with the
+rerun metrics.

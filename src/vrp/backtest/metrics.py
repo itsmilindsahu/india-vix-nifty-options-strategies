@@ -34,6 +34,7 @@ class PerformanceTearSheet:
     fixed_capital_sharpe: float = 0.0
     margin_sharpe_excess_zero: float = 0.0
     fixed_plus_cash_yield_sharpe: float = 0.0
+    collateral_excess_sharpe: float = 0.0
 
     def to_dict(self) -> dict:
         return {
@@ -47,6 +48,7 @@ class PerformanceTearSheet:
             "annualized_return_pct": self.annualized_return * 100.0,
             "annualized_vol_pct": self.annualized_vol * 100.0,
             "sharpe_ratio": self.sharpe_ratio,
+            "option_pnl_sharpe_no_rf": self.sharpe_ratio,
             "sortino_ratio": self.sortino_ratio,
             "max_drawdown_pct": self.max_drawdown * 100.0,
             "worst_month_return_pct": self.worst_month_return * 100.0,
@@ -59,9 +61,10 @@ class PerformanceTearSheet:
             "kurtosis": self.kurtosis,
             "cvar_5pct_pct": self.cvar_5pct * 100.0,
             "tail_loss_count": len(self.tail_loss_trades),
-            "fixed_capital_sharpe_excess_rf": self.fixed_capital_sharpe,
+            "fixed_capital_sharpe_no_rf": self.fixed_capital_sharpe,
             "margin_sharpe_excess_zero": self.margin_sharpe_excess_zero,
             "fixed_plus_cash_yield_sharpe": self.fixed_plus_cash_yield_sharpe,
+            "collateral_yield_excess_rf_sharpe": self.collateral_excess_sharpe,
         }
 
 
@@ -85,7 +88,7 @@ def compute_performance_metrics(
     annualization_factor: float = 12.0,  # 12 monthly cycles per year
     fixed_capital: float = 5_000_000.0,
     margin_series: Optional[Union[pd.Series, np.ndarray]] = None,
-    cash_yield_rate: float = 0.0,
+    cash_yield_rate: float = 0.065,
 ) -> PerformanceTearSheet:
     """
     Compute rigorous quantitative performance metrics on monthly strategy return vectors.
@@ -99,23 +102,22 @@ def compute_performance_metrics(
             0, 0, 0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, []
         )
 
-    # Compounding equity curve
-    equity_curve = np.cumprod(1.0 + rets)
-    total_return = float(equity_curve[-1] - 1.0)
+    # Lots are fixed, so aggregate monthly returns add against initial capital.
+    equity_curve = 1.0 + np.cumsum(rets)
+    total_return = float(np.sum(rets))
 
     # Annualized return
-    years = n_obs / annualization_factor
-    ann_return = float((1.0 + total_return) ** (1.0 / max(years, 1.0 / 12.0)) - 1.0) if total_return > -1.0 else -1.0
-
-    # Annualized volatility
     mean_ret = float(np.mean(rets))
     std_ret = float(np.std(rets, ddof=1)) if n_obs > 1 else 0.0
+    ann_return = float(mean_ret * annualization_factor)
+
+    # Annualized volatility
     ann_vol = float(std_ret * np.sqrt(annualization_factor))
 
-    # Sharpe Ratio (annualized excess return over risk-free rate)
+    # Option P&L Sharpe excludes collateral yield and risk-free subtraction.
     rf_monthly = (1.0 + risk_free_rate) ** (1.0 / annualization_factor) - 1.0
+    sharpe = float((mean_ret / std_ret) * np.sqrt(annualization_factor)) if std_ret > 1e-8 else 0.0
     excess_rets = rets - rf_monthly
-    sharpe = float((np.mean(excess_rets) / std_ret) * np.sqrt(annualization_factor)) if std_ret > 1e-8 else 0.0
 
     # Return on required margin, with excess return over zero.
     if margin_series is not None:
@@ -152,8 +154,9 @@ def compute_performance_metrics(
     else:
         fixed_plus_cash_rets = rets
     cash_std = float(np.std(fixed_plus_cash_rets, ddof=1)) if len(fixed_plus_cash_rets) > 1 else 0.0
+    collateral_excess_rets = fixed_plus_cash_rets - rf_monthly
     fixed_plus_cash_sharpe = (
-        float(np.mean(fixed_plus_cash_rets) / cash_std * np.sqrt(annualization_factor))
+        float(np.mean(collateral_excess_rets) / cash_std * np.sqrt(annualization_factor))
         if cash_std > 1e-8
         else 0.0
     )
@@ -164,7 +167,7 @@ def compute_performance_metrics(
     sortino = float((np.mean(excess_rets) / downside_std) * np.sqrt(annualization_factor)) if downside_std > 1e-8 else 0.0
 
     # Maximum Drawdown
-    peaks = np.maximum.accumulate(equity_curve)
+    peaks = np.maximum.accumulate(np.concatenate(([1.0], equity_curve)))[1:]
     drawdowns = (equity_curve - peaks) / peaks
     max_dd = float(np.min(drawdowns))  # negative number e.g. -0.25
 
@@ -247,5 +250,6 @@ def compute_performance_metrics(
         fixed_capital_sharpe=sharpe,
         margin_sharpe_excess_zero=margin_sharpe,
         fixed_plus_cash_yield_sharpe=fixed_plus_cash_sharpe,
+        collateral_excess_sharpe=fixed_plus_cash_sharpe,
     )
 

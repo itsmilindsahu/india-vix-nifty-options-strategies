@@ -595,6 +595,13 @@ def run_full_pipeline(
         "data_mode_label": mode_label,
         "data_source": data_source,
         "is_synthetic": is_synthetic,
+        "performance_assumptions": {
+            "equity_convention": "Additive monthly P&L on fixed initial capital; position size does not compound or resize.",
+            "option_pnl_sharpe": "Option P&L divided by fixed capital; no risk-free subtraction and no collateral yield.",
+            "collateral_excess_sharpe": "Option P&L plus 6.5% annual yield on unreserved capital, less a 6.5% annual risk-free rate.",
+            "margin_proxy_pct": float(strat_cfg.get("capital", {}).get("margin_proxy_pct", 0.20)),
+            "margin_funding": "No separate debit financing charge; posted margin is modeled as reserved capital and idle cash earns the stated collateral yield.",
+        },
         "market_data": {
             "source_rows": source_data_rows,
             "vix_rows": len(vix_df),

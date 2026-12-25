@@ -50,6 +50,8 @@ class BacktestEngine:
         self.margin_proxy_pct = float(config.get("capital", {}).get("margin_proxy_pct", 0.20))
         self.wing_discount_pct = float(config.get("capital", {}).get("wing_margin_discount_pct", 0.50))
         self.base_lots = int(config.get("capital", {}).get("base_lots", 2))
+        self.risk_free_rate = float(config.get("capital", {}).get("risk_free_rate", 0.065))
+        self.collateral_yield_rate = float(config.get("capital", {}).get("collateral_yield_rate", 0.065))
 
     def run_backtest(
         self,
@@ -263,6 +265,8 @@ class BacktestEngine:
                 gross_pnl_series=trade_df["gross_pnl"],
                 costs_series=trade_df["total_costs"],
                 trade_meta=trade_df,
+                risk_free_rate=self.risk_free_rate,
+                cash_yield_rate=self.collateral_yield_rate,
             )
             tear_sheet.total_trades = len(trade_df)
             tear_sheet.executed_trades = int((~trade_df["skipped"]).sum())

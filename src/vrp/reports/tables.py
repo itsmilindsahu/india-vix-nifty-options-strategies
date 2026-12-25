@@ -131,6 +131,10 @@ def build_comparison_row(
             "Net Volatility (%)": 0.0,
             "Gross Sharpe": 0.0,
             "Net Sharpe": 0.0,
+            "Gross option-P&L Sharpe (no RF)": 0.0,
+            "Net option-P&L Sharpe (no RF)": 0.0,
+            "Gross collateral-excess Sharpe": 0.0,
+            "Net collateral-excess Sharpe": 0.0,
             "Gross Max DD (%)": 0.0,
             "Net Max DD (%)": 0.0,
         }
@@ -179,6 +183,10 @@ def build_comparison_row(
         "Net Volatility (%)": round(net.annualized_vol * 100.0, 2),
         "Gross Sharpe": round(gross.sharpe_ratio, 2),
         "Net Sharpe": round(net.sharpe_ratio, 2),
+        "Gross option-P&L Sharpe (no RF)": round(gross.sharpe_ratio, 2),
+        "Net option-P&L Sharpe (no RF)": round(net.sharpe_ratio, 2),
+        "Gross collateral-excess Sharpe": round(gross.collateral_excess_sharpe, 2),
+        "Net collateral-excess Sharpe": round(net.collateral_excess_sharpe, 2),
         "Gross Max DD (%)": round(gross.max_drawdown * 100.0, 2),
         "Net Max DD (%)": round(net.max_drawdown * 100.0, 2),
     }
