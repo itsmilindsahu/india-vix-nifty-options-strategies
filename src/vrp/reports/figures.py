@@ -444,7 +444,11 @@ def plot_walkforward_sharpe(
 ) -> plt.Figure:
     """Plot walk-forward fold Sharpe pairs and final held-out OOS Sharpe."""
     fig, ax = plt.subplots(figsize=(12, 5.5), dpi=200)
-    folds = folds_df.sort_values("Fold").copy() if not folds_df.empty else pd.DataFrame()
+    folds = (
+        folds_df.sort_values("Fold").copy()
+        if not folds_df.empty
+        else pd.DataFrame(columns=["Fold", "In-Sample Sharpe", "Out-of-Sample Sharpe"])
+    )
     labels = [f"Fold {int(fold)}" for fold in folds["Fold"]] + ["Final held-out"]
     x = np.arange(len(labels))
     width = 0.36
