@@ -16,6 +16,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 
 from vrp.experiments.new_filters import run_experiments
+from vrp.experiments.p2_diagnostics import run_p2_diagnostics
 from vrp.pipeline import run_full_pipeline
 
 
@@ -161,6 +162,7 @@ def run_real_comparison(root: Path = ROOT, bootstrap_reps: int = 1000, reuse_pip
         )
 
     comparison = _write_matched_comparison(real_reports, model_reports)
+    run_p2_diagnostics(real_reports, root / "data" / "processed" / "real_options")
     shutil.copy2(real_reports / "strategy_comparison.csv", real_reports / "comparison.csv")
     update_dir = real_reports / "update_1"
     shutil.copy2(update_dir / "heldout_comparison.csv", real_reports / "update1_filters_comparison.csv")

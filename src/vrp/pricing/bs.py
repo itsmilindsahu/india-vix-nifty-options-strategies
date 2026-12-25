@@ -37,6 +37,36 @@ def bs_price(
     return np.maximum(price, 0.0)
 
 
+def black76_price(
+    forward: Union[float, np.ndarray],
+    strike: Union[float, np.ndarray],
+    time_to_expiry: Union[float, np.ndarray],
+    risk_free_rate: Union[float, np.ndarray],
+    volatility: Union[float, np.ndarray],
+    option_type: str = "CE",
+) -> Union[float, np.ndarray]:
+    """Vectorized Black-76 European option price using a forward/futures price."""
+    f = np.asarray(forward, dtype=np.float64)
+    k = np.asarray(strike, dtype=np.float64)
+    t = np.maximum(np.asarray(time_to_expiry, dtype=np.float64), 1e-6)
+    r = np.asarray(risk_free_rate, dtype=np.float64)
+    sigma = np.maximum(np.asarray(volatility, dtype=np.float64), 1e-4)
+    disc = np.exp(-r * t)
+
+    d1 = (np.log(f / k) + 0.5 * sigma**2 * t) / (sigma * np.sqrt(t))
+    d2 = d1 - sigma * np.sqrt(t)
+
+    opt = option_type.upper()
+    if opt in ("CE", "CALL", "C"):
+        price = disc * (f * norm.cdf(d1) - k * norm.cdf(d2))
+    elif opt in ("PE", "PUT", "P"):
+        price = disc * (k * norm.cdf(-d2) - f * norm.cdf(-d1))
+    else:
+        raise ValueError(f"Invalid option_type: {option_type}. Must be 'CE' or 'PE'.")
+
+    return np.maximum(price, 0.0)
+
+
 def bs_greeks(
     spot: float,
     strike: float,
