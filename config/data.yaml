@@ -8,37 +8,34 @@ data_paths:
   nifty_cash_raw: "data/raw/nifty50_daily.csv"
   bhavcopy_pattern: "data/raw/fo*.{csv,zip}"
 
-# Historical Nifty 50 Option Lot Sizes keyed by effective start date.
-# Values below are retained project assumptions, not independently confirmed in
-# this audit. Verify dates and sizes against the NSE contract-specification and
-# circular archives before using real-options results:
-# https://www.nseindia.com/market-data/contract-specifications
-# https://www.nseindia.com/resources/exchange-communication-circulars
+# Historical Nifty 50 option lot sizes keyed by contract expiry date. Sources:
+# NSE FAOP30449 (2015), FAOP47854 (2021), FAOP61415 (2024-04),
+# FAOP64625 (2024-10), and FAOP70616 (2025-10).
 lot_sizes:
   - effective_from: "2000-06-12"
     effective_to: "2015-10-29"
     lot_size: 50
-    comment: "UNCONFIRMED; retained project value. Verify in official NSE contract specifications and circular archive."
+    comment: "November 2015 monthly contracts introduce 75; Oct 2015 expiry remains 50. https://nsearchives.nseindia.com/content/circulars/FAOP30449.pdf"
   - effective_from: "2015-10-30"
-    effective_to: "2021-04-29"
+    effective_to: "2021-06-24"
     lot_size: 75
-    comment: "UNCONFIRMED; retained project value. Verify effective date and size in official NSE circular archive."
-  - effective_from: "2021-04-30"
+    comment: "July 2021 monthly expiry is first at 50; June expiry remains 75. https://nsearchives.nseindia.com/content/circulars/FAOP47854.pdf"
+  - effective_from: "2021-06-25"
     effective_to: "2024-04-25"
     lot_size: 50
-    comment: "UNCONFIRMED; retained project value. Verify effective date and size in official NSE circular archive."
+    comment: "NSE FAOP47854 and FAOP61415 transition schedule. https://nsearchives.nseindia.com/content/circulars/FAOP47854.pdf https://nsearchives.nseindia.com/content/circulars/FAOP61415.pdf"
   - effective_from: "2024-04-26"
-    effective_to: "2024-11-19"
+    effective_to: "2025-01-30"
     lot_size: 25
-    comment: "UNCONFIRMED; retained project value. Verify effective date and size in official NSE circular archive."
-  - effective_from: "2024-11-20"
-    effective_to: "2026-01-26"
+    comment: "NSE FAOP61415 sets 25 from May 2024 monthly expiry; FAOP64625 identifies Jan 2025 monthly expiry as last old-lot contract. https://nsearchives.nseindia.com/content/circulars/FAOP61415.pdf https://nsearchives.nseindia.com/content/circulars/FAOP64625.pdf"
+  - effective_from: "2025-01-31"
+    effective_to: "2025-12-30"
     lot_size: 75
-    comment: "UNCONFIRMED, including current applicability; retained project value. Verify in official NSE contract specifications and circular archive."
-  - effective_from: "2026-01-27"
+    comment: "Feb 2025 monthly expiry is first at 75; Dec 2025 expiry remains 75. https://nsearchives.nseindia.com/content/circulars/FAOP64625.pdf https://nsearchives.nseindia.com/content/circulars/FAOP70616.pdf"
+  - effective_from: "2025-12-31"
     effective_to: "2099-12-31"
     lot_size: 65
-    comment: "Nifty contracts expiring from 2026-01-27 moved to 65. Verify against the official NSE circular and contract specification."
+    comment: "NSE FAOP70616: Jan 2026 monthly expiry and later use 65. https://nsearchives.nseindia.com/content/circulars/FAOP70616.pdf"
 
 # Nifty 50 Strike Interval (Standard strikes are spaced by 50 points, far strikes by 100)
 strike_step: 50

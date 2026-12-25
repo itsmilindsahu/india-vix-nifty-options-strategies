@@ -21,8 +21,23 @@ def test_lot_size_lookup(config_data_path):
     # June 2024: 25
     assert cal.get_lot_size(pd.Timestamp("2024-06-15")) == 25
 
-    # Dec 2024: 75
-    assert cal.get_lot_size(pd.Timestamp("2024-12-05")) == 75
+    expected = {
+        "2015-10-29": 50,
+        "2015-11-26": 75,
+        "2021-06-24": 75,
+        "2021-07-29": 50,
+        "2024-11-28": 25,
+        "2024-12-26": 25,
+        "2025-01-30": 25,
+        "2025-02-27": 75,
+        "2025-12-30": 75,
+        "2026-01-27": 65,
+    }
+    for expiry, lot_size in expected.items():
+        assert cal.get_lot_size(pd.Timestamp(expiry)) == lot_size
+
+    with pytest.raises(ValueError, match="No lot size schedule"):
+        cal.get_lot_size(pd.Timestamp("1900-01-01"))
 
 
 def test_lot_size_uses_contract_expiry_not_entry(config_data_path):
@@ -52,7 +67,7 @@ def test_lot_size_uses_contract_expiry_not_entry(config_data_path):
     assert by_id["2026-01"].lot_size == 65
 
 
-def test_monthly_expiry_derivation_and_holiday_shift():
+def test_monthly_expiry_derivation_and_holiday_shift(config_data_path):
     # Construct mock bhavcopy with weekly and monthly expiries, including a holiday-shifted expiry (Wednesday)
     trading_dates = pd.date_range("2023-01-01", "2023-03-31", freq="B")
     mock_bhavcopy = pd.DataFrame({
@@ -70,7 +85,7 @@ def test_monthly_expiry_derivation_and_holiday_shift():
         "settle_price": [100.0] * 6,
     })
 
-    cal = ExpiryCalendar()
+    cal = ExpiryCalendar(config_data_path)
     cycles = cal.derive_monthly_cycles(mock_bhavcopy, trading_calendar=trading_dates, target_offset_days=30)
 
     assert len(cycles) == 3

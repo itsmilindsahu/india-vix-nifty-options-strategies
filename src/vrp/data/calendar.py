@@ -49,8 +49,7 @@ class ExpiryCalendar:
             end = item.get("effective_to", "2099-12-31")
             if start <= dt_str <= end:
                 return int(item.get("lot_size", 50))
-        # Default fallback if schedule is empty or unmatched
-        return 50
+        raise ValueError(f"No lot size schedule covers contract expiry date: {dt_str}")
 
     def derive_monthly_cycles(
         self,
