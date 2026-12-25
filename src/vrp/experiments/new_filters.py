@@ -659,7 +659,10 @@ def run_experiments(
         raise ValueError("Original always-sell trades are required as the reference series.")
     source_always = source_always.sort_values("entry_date").reset_index(drop=True)
     heldout_months = int(strategy_config.get("walk_forward", {}).get("held_out_months", HELD_OUT_MONTHS))
-    if requested_mode == "real_options" or (frozen_signal_thresholds and len(source_always) <= heldout_months):
+    use_frozen_only = bool(frozen_signal_thresholds) or len(source_always) <= heldout_months
+    if (requested_mode == "real_options" and use_frozen_only) or (
+        frozen_signal_thresholds and len(source_always) <= heldout_months
+    ):
         heldout_months = len(source_always)
     if len(source_always) <= heldout_months:
         if not frozen_signal_thresholds:
@@ -744,7 +747,7 @@ def run_experiments(
 
     walk_forward_frames: dict[str, pd.DataFrame] = {}
     for name, signal_name in FILTER_SIGNALS.items():
-        if requested_mode == "real_options":
+        if requested_mode == "real_options" and use_frozen_only:
             folds, walkforward_oos = [], pd.DataFrame()
         else:
             folds, walkforward_oos = _walk_forward(
@@ -759,7 +762,7 @@ def run_experiments(
         development = cycle_features.loc[cycle_features["development"]]
         if frozen_signal_thresholds and name in frozen_signal_thresholds:
             threshold, development_sharpe = float(frozen_signal_thresholds[name]), float("nan")
-        elif requested_mode == "real_options":
+        elif requested_mode == "real_options" and use_frozen_only:
             raise ValueError(f"A previously frozen threshold is required for NSE signal {name!r}.")
         else:
             threshold, development_sharpe = _select_threshold(development, signal_name)

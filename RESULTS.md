@@ -42,6 +42,27 @@ requested historical dates (`2021-03-30`) returned `404` on NSE's archive.
 - **Deflated Sharpe Ratio (DSR):** `0.0033`.
 - **Always-sell 95% stationary block bootstrap Sharpe CI:** `[-0.573, +0.405]`.
 
+### Update 1 Filters Trained on Real NSE Data (`119` Dev Cycles `2015–2024`, `83` WF OOS Cycles, `24` Held-Out OOS Cycles)
+
+Full outputs: `reports/real_options_2015_2026/update_1/`. Thresholds were selected strictly on the
+`119` real NSE development cycles (`2015-01` – `2024-11`) with **zero** holdout leakage.
+
+| Filter | WF OOS (83m) P&L | WF OOS Opt. SR | WF OOS Exc. SR | Held-Out (24m) Exec | Held-Out (24m) P&L | Held-Out Opt. SR | Holm p | LOO rem. (top-1 dropped) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Direct VRP prediction | -84,835 | -0.09 | -0.16 | 5 / 24 | +54,726 | +0.69 | 1.000 | **-93,644** (`2026-11`) |
+| Implied-realised spread | -458,211 | -0.44 | -0.48 | 0 / 24 | 0 | 0.00 | 1.000 | **-148,370** (`2026-11`) |
+| VIX momentum 5d | +95,844 | +0.18 | +0.05 | 16 / 24 | -14,131 | -0.04 | 1.000 | **-162,501** (`2026-11`) |
+| VIX momentum 10d | -25,282 | -0.06 | -0.17 | 11 / 24 | +122,304 | +0.42 | 1.000 | **-26,066** (`2026-11`) |
+| VIX momentum 21d | +230,553 | +0.41 | +0.30 | 7 / 24 | +32,599 | +0.12 | 1.000 | **-115,771** (`2026-11`) |
+| Downside-risk filter | -27,401 | -0.06 | -0.14 | 6 / 24 | +91,822 | +0.42 | 1.000 | **-56,548** (`2026-11`) |
+| **VIX-Nifty divergence** | +18,908 | +0.03 | -0.09 | 8 / 24 | **-153,017** | **-0.61** | 1.000 | **-301,388** (`2026-11`) |
+| Combined Ridge | -165,980 | -0.16 | -0.24 | 21 / 24 | -26,289 | -0.05 | 1.000 | **-144,884** (`2026-03`) |
+
+- **0 / 13** tested strategies pass Holm-adjusted significance at 5% (`holm_adjusted_p_value = 1.000` for every single filter).
+- **Every single filter's held-out excess over `always_sell` turns negative** when dropping just **one cycle** (`2026-11`, or `2026-03` for Combined Ridge).
+- **VIX-Nifty divergence reverses completely** when calibrated on 119 real NSE dev cycles: it was `+INR 118,721` under BS-frozen thresholds, but loses **`-INR 153,017` (Sharpe `-0.61`)** on the real holdout.
+- **VIX momentum 10d** (the 24-cycle BS-frozen leader) loses **`-INR 25,282` (Sharpe `-0.06`)** across the 83 real NSE walk-forward OOS cycles.
+
 ---
 
 ## 2. Matched 24-Cycle Comparison (`2024-12` – `2026-11`, Post-Fix)

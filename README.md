@@ -46,7 +46,7 @@ by India VIX across **three isolated data modes**:
 | P0 audit fixes | Expiry-specific lot sizes (`25`/`75`/`65`), shared non-overlapping `ExpiryCalendar` (`24 Apr 2025`), effective-dated STT (`0.15%` from `1 Apr 2026`), mode-isolated runner (`real_vs_model.py`) with SHA-256 manifest |
 | P1 methodology | Additive fixed-capital returns + dual Sharpe definitions, `StandardScaler` + Ridge per fold, `t+1` execution & liquidity checks, wide NSE slippage sweep, paired HAC + Sharpe-diff block bootstrap CI + Holm across all 13 strategies, LOO/LTO concentration tables |
 | P2 diagnostics | Forward-based Black-76 vs NSE error table, daily MTM margin-stress path (expiry-day intrinsic fix), fixed-rule matched-average-notional comparison |
-| **12-year expansion** | Downloaded 355/356 official legacy + UDiFF bhavcopies (`2015–2024`, only `2021-03-30` returned `404`), combined with 64 cached archives (`419` total) to run `143` real NSE monthly cycles |
+| **12-year expansion** | Downloaded 355/356 official legacy + UDiFF bhavcopies (`2015–2024`, only `2021-03-30` returned `404`), combined with 64 cached archives (`419` total) to run `143` real NSE monthly cycles and all 10 Update 1 filters with real dev thresholds (`119` dev + `83` WF OOS + `24` held-out OOS) |
 
 ---
 
