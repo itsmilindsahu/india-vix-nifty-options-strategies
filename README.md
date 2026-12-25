@@ -5,22 +5,24 @@ short-volatility strategies using India VIX. It contains:
 
 - the original **Core 1** backtest,
 - **Update 1** alternative entry filters,
-- generated Black-Scholes premium results,
-- real NSE UDiFF F&O bhavcopy premium results,
-- walk-forward, held-out, robustness, and comparison reports.
+- **24-cycle matched** real NSE vs Black-Scholes comparison (`reports/real_options_24_cycles/` and `reports/simulated_bs/`),
+- **12-year (2015–2026, 143-cycle)** real NSE legacy + UDiFF bhavcopy backtest (`reports/real_options_2015_2026/`),
+- walk-forward, concentration (LOO/LTO), Black-76 error, margin-stress, matched-notional, and multiple-testing reports.
 
 > [!IMPORTANT]
-> This project is research software, not investment advice or evidence of
-> executable performance. NSE bhavcopy settlement prices are historical
-> observations, not guaranteed fills. Costs, lot sizes, margin, liquidity,
-> taxes, bid/ask spreads, and post-October-2024 charges remain modeled or
-> partially unconfirmed.
+> Full audit fixes (P0.1–P0.4, P1.1–P1.5, and P2) have been applied and documented in
+> [`docs/CHANGELOG_FIXES.md`](docs/CHANGELOG_FIXES.md). Corrected lot sizes (`25`/`75`/`65`),
+> shared non-overlapping monthly expiries (24 April 2025 instead of the weekly 30 April),
+> effective-dated STT (`0.15%` from 1 April 2026), scaled Ridge, and liquidity checks
+> **reverse** the preliminary positive Core 1 NSE result. See [`RESULTS.md`](RESULTS.md)
+> for all updated numbers.
 
 > [!NOTE]
-> NSE bhavcopy ZIP archives are not bundled in this repository. The real NSE
-> result reports and comparison tables are included, but users who rerun the
-> real-options pipeline must obtain the corresponding public bhavcopy archives
-> and place them under `data/raw/bhavcopy/`.
+> Raw NSE bhavcopy ZIP archives are not bundled in this repository (gitignored under
+> `data/raw/bhavcopy/`). Use `scripts/fetch_bhavcopy_history.py` to download official
+> legacy (pre-July 2024) and UDiFF (post-July 2024) archives for 2015–2024, then run
+> `python -m vrp.experiments.real_vs_model` for the 24-cycle matched comparison or
+> `run_full_pipeline(..., expiry_start_date="2015-01-01")` for the 143-cycle study.
 
 ## Development timeline
 

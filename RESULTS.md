@@ -1,202 +1,105 @@
-# Research Results and Update Timeline
+# Research Results — India VIX & Nifty 50 Short-Volatility Strategies
 
-This document summarizes what was built, how the reasoning evolved, and which
-results were produced in the Core 1, Update 1, and real NSE phases.
+> **Summary verdict:** After fixing contract lot sizes (`25`/`75`/`65`), monthly expiry
+> selection (excluding the weekly 30 April 2025 contract), effective-dated STT (`0.15%`
+> from 1 April 2026), Ridge feature scaling, fixed-capital return/Sharpe conventions, and
+> liquidity checks, **every Core 1 strategy loses money net of costs on real NSE settlement
+> prices** over both the **24-cycle matched holdout** and the **12-year (143-cycle) NSE
+> history (2015–2026)**. No filter survives multiple-testing adjustment.
 
-> [!NOTE]
-> All P&L values use the project's fixed INR 5,000,000 capital convention
-> unless a table says otherwise. The main result period is 24 monthly cycles
-> from 2024-12 through 2026-11.
+---
 
-## Project timeline
+## 1. Full 12-Year Real NSE Results (`2015-01` – `2026-11`, 143 Cycles)
 
-### Phase 1: Core 1 baseline
+Source: official NSE legacy (pre-July 2024) and UDiFF (post-July 2024) F&O bhavcopy
+settlement prices (`419` archives in `data/raw/bhavcopy/`, gitignored). Only `1` of `356`
+requested historical dates (`2021-03-30`) returned `404` on NSE's archive.
 
-The first stage built a complete research pipeline:
+| Strategy / Rule | Exec / Skip | Gross P&L (INR) | Net P&L (INR) | Costs (INR) | Ann. Ret (%) | Opt. Sharpe (no RF) | Exc. Sharpe (6.5% RF) | Max DD (%) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Always-sell straddle | 141 / 2 | -324,338 | **-345,371** | 21,033 | -0.58% | **-0.15** | -0.26 | -13.25% |
+| Filtered straddle | 115 / 28 | -328,725 | **-345,694** | 16,969 | -0.58% | **-0.17** | -0.27 | -9.23% |
+| VIX-scaled straddle | 141 / 2 | -1,966,107 | **-2,054,019** | 87,912 | -3.45% | **-0.14** | -0.24 | **-79.70%** |
+| Iron condor (always-sell) | 78 / 65 | -229,762 | **-242,700** | 12,938 | -0.41% | **-0.31** | -0.41 | -5.50% |
+| Walk-forward OOS (dev, 2018–2024) | 53 / 30 | -80,830 | **-88,616** | 7,785 | -0.26% | **-0.09** | -0.18 | -7.96% |
+| Selected dev thresholds (2015–2024) | 107 / 12 | -18,268 | **-32,485** | 14,218 | -0.07% | **-0.02** | -0.14 | -9.55% |
+| **Final held-out OOS (2024–2026)** | 18 / 6 | -305,981 | **-310,170** | 4,189 | -3.10% | **-0.53** | -0.64 | -6.94% |
 
-- historical Nifty 50 and India VIX alignment,
-- monthly entry and expiry cycle construction,
-- short-ATM straddle, VIX-scaled straddle, and iron condor implementations,
-- z-score and Ridge VRP filters,
-- fixed-cost, lot-size, margin, and slippage assumptions,
-- development/held-out splitting and walk-forward evaluation.
+### Regime Breakdown (`always_sell`, 143 Real NSE Cycles)
 
-The first figure below summarizes the Core 1 strategy universe.
+| Regime | Cycles | Exec | Net P&L (INR) | Ann. Ret (%) | Net Sharpe | Max DD (%) | Hit Rate | Tail Losses |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Full Period (2015–2026) | 143 | 141 | **-345,371** | -0.58% | -0.15 | -13.25% | 53.1% | 7 |
+| 1. Pre-2020 | 62 | 62 | +6,905 | +0.03% | +0.01 | -7.43% | 53.2% | 0 |
+| **2. COVID-19 (Feb–Jun 2020)** | **5** | **5** | **-276,825** | **-13.29%** | **-1.30** | **-6.28%** | **20.0%** | **5** |
+| 3. 2021–2024 Post-COVID | 50 | 48 | +47,552 | +0.23% | +0.08 | -6.13% | 54.0% | 0 |
+| 4. Post-SEBI Reforms (Oct 2024+) | 26 | 26 | -123,004 | -1.14% | -0.18 | -5.65% | 57.7% | 0 |
 
-![Core 1 strategy comparison](reports/strategy_comparison.png)
+### Formal Significance (`n = 143` Real NSE Cycles)
 
-### Phase 2: Update 1 filter expansion
+- **Hansen's SPA vs `always_sell`:** `p = 0.893` (cannot reject that `always_sell` is at least as good as all alternatives).
+- **Hansen's SPA vs cash:** `p = 0.880` (cannot reject that cash is at least as good as all strategies).
+- **Deflated Sharpe Ratio (DSR):** `0.0033`.
+- **Always-sell 95% stationary block bootstrap Sharpe CI:** `[-0.573, +0.405]`.
 
-The original z-score and Ridge filters were insufficiently flexible, so
-Update 1 tested eight independent entry-filter variants. The project retained
-the existing short straddle rather than redesigning the underlying trade.
+---
 
-New filters:
+## 2. Matched 24-Cycle Comparison (`2024-12` – `2026-11`, Post-Fix)
 
-1. direct VRP prediction,
-2. implied minus realised variance spread,
-3. 5-day VIX momentum,
-4. 10-day VIX momentum,
-5. 21-day VIX momentum,
-6. downside-risk signal,
-7. VIX-Nifty divergence,
-8. standardized combined Ridge model.
+### Core 1: Real NSE vs Matched Black-Scholes
 
-Thresholds were selected only on development data. The held-out 24-cycle
-window was not used for threshold tuning.
+| Strategy | Source | Exec / Skip | Net P&L (INR) | Opt. Sharpe (no RF) | Exc. Sharpe (6.5% RF) | Max DD (%) |
+|---|---|---:|---:|---:|---:|---:|
+| Always sell | Black-Scholes | 23 / 1 | +14,469 | +0.02 | -0.10 | -5.21% |
+| Always sell | **NSE** | 24 / 0 | **-97,868** | -0.15 | -0.28 | -5.62% |
+| Filtered | Black-Scholes | 21 / 3 | -149,263 | -0.24 | -0.35 | -6.60% |
+| Filtered | **NSE** | 21 / 3 | **-251,070** | -0.40 | -0.51 | -6.94% |
+| VIX scaled | Black-Scholes | 23 / 1 | -49,557 | -0.02 | -0.13 | -21.83% |
+| VIX scaled | **NSE** | 24 / 0 | **-547,871** | -0.17 | -0.29 | -24.58% |
+| Iron condor | Black-Scholes | 24 / 0 | -94,167 | -0.30 | -0.43 | -3.58% |
+| Iron condor | **NSE** | 16 / 8 | **-70,415** | -0.33 | -0.46 | -3.17% |
 
-![Update 1 strategy comparison](reports/update_1/strategy_comparison.png)
+### Update 1 Frozen Filters (24 Matched Cycles)
 
-### Phase 3: Historical validation and explainability
+| Entry filter | BS P&L (INR) | NSE P&L (INR) | NSE Exec / Skip | NSE Opt. SR | Holm p (vs always_sell) |
+|---|---:|---:|---:|---:|---:|
+| Original z-score | -268,000 | -309,932 | 7 / 17 | -0.63 | 1.000 |
+| Original Ridge | +150,047 | +97,228 | 10 / 14 | +0.32 | 1.000 |
+| Direct VRP prediction | +14,469 | -97,868 | 24 / 0 | -0.15 | 1.000 |
+| Implied-realised spread | -140,665 | -232,319 | 20 / 4 | -0.37 | 1.000 |
+| VIX momentum 5d | +79,575 | -2,778 | 21 / 3 | -0.01 | 1.000 |
+| VIX momentum 10d | +383,112 | **+284,516** | 20 / 4 | +0.68 | 1.000 |
+| VIX momentum 21d | +310,590 | +225,342 | 19 / 5 | +0.55 | 1.000 |
+| Downside-risk filter | +228,148 | +122,309 | 22 / 2 | +0.22 | 1.000 |
+| VIX-Nifty divergence | +219,264 | +118,721 | 23 / 1 | +0.21 | 1.000 |
+| Combined Ridge | 0 | 0 | 0 / 24 | 0.00 | 1.000 |
 
-Update 1 added:
+- **0 / 13** tested strategies are statistically significant after Holm correction at 5% (see `reports/real_options_24_cycles/update_1/statistical_tests.csv`).
+- **Concentration (`concentration_summary.csv`):** `VIX-Nifty divergence` derives **100%** of its `+INR 216,589` excess over `always_sell` from skipping `2026-03` alone. Dropping `2026-03` and `2026-11` turns both `VIX momentum 10d` (`-INR 80,570`) and `21d` (`-INR 139,744`) negative.
 
-- expanding-window walk-forward analysis,
-- paired Newey-West HAC tests,
-- stationary block-bootstrap intervals,
-- Holm adjustment across the eight new filters,
-- regime analysis,
-- post-hoc 5% volatility normalization,
-- animated lifecycle and decision explainers.
+---
 
-![Update 1 held-out equity and drawdowns](reports/update_1/heldout_equity_drawdowns.png)
+## 3. P2 Diagnostics (24-Cycle Real NSE)
 
-![Matched-volatility comparison](reports/update_1/matched_volatility_comparison.png)
+- **Black-76 vs NSE market ATM straddle (`black76_vs_market_errors.csv`):** Mean error **`+42.03 pts`**, MAE **`45.44 pts`** (cost-of-carry forward fallback because futures rows were absent in the processed options parquet).
+- **Intra-cycle margin stress (`margin_stress_summary.csv`):** Worst intra-cycle MTM loss **`-INR 246,103`** (`2026-11-23`), peak margin proxy **`INR 785,273`** (`2025-12-01`, 15.7% of INR 5M capital).
+- **Matched average notional (`matched_notional_comparison.csv`):** At `4.69x` scale (`INR 15.10M` avg notional), scaled `always_sell` (`-INR 459,192`, Sharpe `-0.15`) **beats** `VIX-scaled` (`-INR 547,871`, Sharpe `-0.17`).
+- **Wide NSE slippage sweep (`slippage_sweep.csv`):** Already negative at `0` ticks (`-INR 97,232`), falling to `-INR 129,032` at `100` ticks and `-INR 142,542` at `200 bps` of premium per leg.
 
-### Phase 4: Real NSE option comparison
+---
 
-The final stage added NSE UDiFF F&O bhavcopy settlement prices. This was done
-because Black-Scholes premiums are not observed NSE option prices.
+## 4. Result Map
 
-The real comparison used:
-
-- the same 24 monthly cycle IDs,
-- NSE entry dates,
-- NSE expiry dates,
-- NSE bhavcopy settlement prices,
-- historical Nifty closes for expiry payoffs,
-- frozen thresholds from the generated-premium runs.
-
-No threshold was tuned on the real-premium holdout.
-
-![Real NSE versus generated Black-Scholes P&L](reports/real_options_24_cycles/real_vs_black_scholes_pnl.png)
-
-## Core 1 generated-premium results
-
-### Full-period comparison
-
-| Strategy | Executed / skipped | Net P&L (INR) | Net annualized return | Net volatility | Net Sharpe | Net max drawdown |
-|---|---:|---:|---:|---:|---:|---:|
-| Always-sell straddle | 225 / 0 | 673,104 | 0.65% | 3.71% | -1.51 | -9.66% |
-| Filtered straddle | 156 / 69 | 168,292 | 0.12% | 3.33% | -1.84 | -9.66% |
-| VIX-scaled straddle | 225 / 0 | 5,023,446 | 2.70% | 21.77% | -0.04 | -52.58% |
-| Iron condor | 225 / 0 | 444,490 | 0.46% | 1.50% | -3.89 | -4.09% |
-
-### Final 24-cycle held-out comparison
-
-| Strategy | Executed / skipped | Net P&L (INR) | Net annualized return | Net volatility | Net Sharpe | Net max drawdown |
-|---|---:|---:|---:|---:|---:|---:|
-| Always-sell straddle | 24 / 0 | 339,088 | 3.19% | 7.11% | -0.41 | -5.61% |
-| Selected z-score OR Ridge filter | 20 / 4 | 176,966 | 1.56% | 6.66% | -0.68 | -8.27% |
-| VIX-scaled straddle | 24 / 0 | 1,540,965 | 8.35% | 36.94% | 0.25 | -31.61% |
-| Iron condor | 24 / 0 | 8,664 | 0.03% | 3.56% | -1.75 | -4.09% |
-| Cash benchmark | — | 0 | 0.00% | 0.00% | 0.00 | 0.00% |
-
-### Core 1 interpretation
-
-- Always-sell had positive net P&L but negative Sharpe on the holdout.
-- The filtered straddle underperformed always-sell.
-- VIX scaling had the strongest nominal return and positive Sharpe, but carried
-  extreme volatility and drawdown.
-- The iron condor controlled risk but produced almost no net return.
-
-![Core 1 equity curves](reports/equity_curves.png)
-
-![Core 1 drawdowns](reports/drawdowns.png)
-
-## Update 1 generated-premium results
-
-| Filter | Net P&L (INR) | Annualized return | Annualized volatility | Sharpe | Max drawdown | Win rate |
-|---|---:|---:|---:|---:|---:|---:|
-| Always-sell reference | 339,088 | 3.19% | 7.11% | -0.41 | -5.61% | 66.7% |
-| Direct VRP prediction | 339,088 | 3.19% | 7.11% | -0.41 | -5.61% | 66.7% |
-| Implied-realised spread | 145,137 | 1.23% | 6.87% | -0.71 | -6.78% | 63.6% |
-| VIX momentum 5d | 616,067 | 6.25% | 4.18% | -0.04 | -2.32% | 72.2% |
-| VIX momentum 10d | 608,184 | 6.17% | 4.17% | -0.06 | -2.32% | 72.2% |
-| VIX momentum 21d | 533,308 | 5.38% | 4.11% | -0.24 | -2.32% | 70.6% |
-| Downside-risk | 612,692 | 6.12% | 6.03% | -0.03 | -5.61% | 72.7% |
-| VIX-Nifty divergence | 770,833 | 7.89% | 4.30% | 0.32 | -2.32% | 75.0% |
-| Combined Ridge | 284,570 | 2.63% | 7.09% | -0.49 | -5.61% | 65.2% |
-
-The VIX-Nifty divergence filter led the generated-premium holdout. Momentum
-and downside-risk also reduced measured risk, but none of the eight Update 1
-improvements was statistically supported after Holm adjustment.
-
-### Update 1 animated walkthrough
-
-![Update 1 strategy lifecycle](reports/update_1/gifs/strategy_lifecycle.gif)
-
-![Update 1 divergence filter decisions](reports/update_1/gifs/divergence_filter_decisions.gif)
-
-![Update 1 held-out equity and drawdown](reports/update_1/gifs/heldout_equity.gif)
-
-![Update 1 held-out risk-return comparison](reports/update_1/gifs/heldout_risk_return.gif)
-
-## Real NSE 24-cycle results
-
-| Strategy | Generated Black-Scholes P&L (INR) | Real NSE P&L (INR) | Real minus generated (INR) |
-|---|---:|---:|---:|
-| Always-sell straddle | 339,088 | 105,029 | -234,059 |
-| Filtered straddle | 176,966 | -45,857 | -222,823 |
-| VIX-scaled straddle | 1,540,965 | 417,371 | -1,123,593 |
-| Iron condor | 8,664 | -86,379 | -95,044 |
-
-The real NSE comparison reversed or weakened the positive simulated result for
-the filtered straddle and showed materially lower P&L for every Core 1
-comparison.
-
-## Update 1 real NSE filter results
-
-| Entry filter | Generated P&L (INR) | Real NSE P&L (INR) | NSE executed / skipped |
-|---|---:|---:|---:|
-| Original z-score | -143,685 | -207,078 | 8 / 16 |
-| Original Ridge | 277,732 | 235,583 | 6 / 18 |
-| Direct VRP | 339,088 | 105,029 | 24 / 0 |
-| Implied-realised spread | 145,137 | -72,121 | 22 / 2 |
-| VIX momentum 5d | 616,067 | 421,897 | 18 / 6 |
-| VIX momentum 10d | 608,184 | 397,453 | 18 / 6 |
-| VIX momentum 21d | 533,308 | 337,078 | 17 / 7 |
-| Downside-risk | 612,692 | 395,824 | 22 / 2 |
-| VIX-Nifty divergence | 770,833 | 559,785 | 20 / 4 |
-| Combined Ridge | 284,570 | 56,586 | 23 / 1 |
-
-The VIX-Nifty divergence filter was highest among the real NSE Update 1
-filters. It remained below the 24-cycle generated-premium P&L and had negative
-real Sharpe (-0.16).
-
-## Conclusions
-
-1. Historical Nifty and India VIX data are real.
-2. The original and Update 1 generated-premium results use simulated option
-   prices.
-3. The repository also contains real NSE bhavcopy settlement-price results.
-4. Real NSE P&L was below generated Black-Scholes P&L for every Update 1 filter.
-5. The strongest generated-premium candidate did not become statistically
-   significant.
-6. The real NSE run is too short and incomplete for a real-premium development
-   sample to support durable strategy claims.
-7. Bhavcopy settlement prices are not guaranteed fills, and modeled costs and
-   lot sizes remain uncertain.
-
-## Complete result map
-
-- [Core 1 summary](reports/summary.json)
-- [Core 1 held-out table](reports/held_out_comparison.csv)
-- [Core 1 trade records](reports/trades_always_sell.csv)
-- [Update 1 report](reports/update_1/RESEARCH_REPORT.md)
-- [Update 1 metadata](reports/update_1/experiment_metadata.json)
-- [Real NSE Core 1 comparison](reports/real_options_24_cycles/comparison.csv)
-- [Real NSE per-cycle trades](reports/real_options_24_cycles/trades.csv)
-- [Real NSE Update 1 comparison](reports/real_options_24_cycles/update1_filters_comparison.csv)
-- [Real NSE Update 1 trades](reports/real_options_24_cycles/update1_filters_trades.csv)
-- [Real vs generated summary](reports/real_options_24_cycles/real_vs_synthetic_summary.json)
+- [Full changelog & old-vs-new audit](docs/CHANGELOG_FIXES.md)
+- [12-year (2015–2026) strategy comparison](reports/real_options_2015_2026/strategy_comparison.csv)
+- [12-year regime breakdown](reports/real_options_2015_2026/regime_breakdown.csv)
+- [12-year walk-forward folds](reports/real_options_2015_2026/walkforward_folds.csv)
+- [12-year summary JSON (SPA/DSR/Bootstrap)](reports/real_options_2015_2026/summary.json)
+- [24-cycle NSE Core 1 comparison](reports/real_options_24_cycles/comparison.csv)
+- [24-cycle real vs Black-Scholes comparison](reports/real_options_24_cycles/real_vs_black_scholes_comparison.csv)
+- [24-cycle Update 1 statistical tests (Holm + Sharpe-diff CI)](reports/real_options_24_cycles/update_1/statistical_tests.csv)
+- [24-cycle concentration diagnostics (LOO/LTO)](reports/real_options_24_cycles/update_1/concentration_summary.csv)
+- [24-cycle Black-76 errors](reports/real_options_24_cycles/black76_vs_market_errors.csv)
+- [24-cycle margin stress summary](reports/real_options_24_cycles/margin_stress_summary.csv)
+- [24-cycle matched average notional comparison](reports/real_options_24_cycles/matched_notional_comparison.csv)
+- [24-cycle manifest (SHA-256 + Git commit)](reports/real_options_24_cycles/manifest.json)

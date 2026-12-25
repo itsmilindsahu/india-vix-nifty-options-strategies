@@ -1,0 +1,8 @@
+Data Mode,Strategy / Rule,Executed Trades,Skipped Trades,Gross PnL (INR),Net PnL (INR),Total Costs (INR),Gross Win Rate (%),Net Win Rate (%),Gross Ann. Return (%),Net Ann. Return (%),Gross Volatility (%),Net Volatility (%),Gross Sharpe,Net Sharpe,Gross option-P&L Sharpe (no RF),Net option-P&L Sharpe (no RF),Gross collateral-excess Sharpe,Net collateral-excess Sharpe,Gross Max DD (%),Net Max DD (%)
+real_options: REAL NSE OPTIONS + REAL VIX/NIFTY,Straddle (always_sell),141,2,-324338.37,-345371.03,21032.66,53.9,53.9,-0.54,-0.58,3.95,3.95,-0.14,-0.15,-0.14,-0.15,-0.25,-0.26,-13.1,-13.25
+real_options: REAL NSE OPTIONS + REAL VIX/NIFTY,Straddle (filtered),115,28,-328724.74,-345694.06,16969.32,54.8,54.8,-0.55,-0.58,3.48,3.48,-0.16,-0.17,-0.16,-0.17,-0.26,-0.27,-9.1,-9.23
+real_options: REAL NSE OPTIONS + REAL VIX/NIFTY,Straddle (vix_scaled),141,2,-1966106.6,-2054018.7,87912.11,53.9,53.9,-3.3,-3.45,24.02,24.02,-0.14,-0.14,-0.14,-0.14,-0.24,-0.24,-78.99,-79.7
+real_options: REAL NSE OPTIONS + REAL VIX/NIFTY,Iron Condor (always_sell),78,65,-229762.36,-242700.01,12937.66,75.6,75.6,-0.39,-0.41,1.29,1.3,-0.3,-0.31,-0.3,-0.31,-0.4,-0.41,-5.29,-5.5
+real_options: REAL NSE OPTIONS + REAL VIX/NIFTY,"Straddle (Walk-Forward OOS, development)",53,30,-80830.36,-88615.83,7785.47,54.7,54.7,-0.23,-0.26,2.99,2.99,-0.08,-0.09,-0.08,-0.09,-0.17,-0.18,-7.91,-7.96
+real_options: REAL NSE OPTIONS + REAL VIX/NIFTY,"Straddle (selected thresholds, development)",107,12,-18267.8,-32485.39,14217.59,54.2,54.2,-0.04,-0.07,2.9,2.9,-0.01,-0.02,-0.01,-0.02,-0.13,-0.14,-9.41,-9.55
+real_options: REAL NSE OPTIONS + REAL VIX/NIFTY,Straddle (final held-out OOS),18,6,-305980.79,-310169.64,4188.85,50.0,50.0,-3.06,-3.1,5.83,5.83,-0.52,-0.53,-0.52,-0.53,-0.63,-0.64,-6.88,-6.94

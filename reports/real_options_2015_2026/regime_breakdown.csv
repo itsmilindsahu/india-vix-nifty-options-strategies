@@ -1,0 +1,6 @@
+Data Mode,Regime,Cycles,Executed,Total Net PnL (INR),Gross PnL (INR),Total Costs (INR),Net Return (%),Ann. Net Return (%),Ann. Net Vol (%),Net Sharpe,Net Sortino,Max DD (%),Hit Rate (%),Profit Factor,Tail Losses
+real_options: REAL NSE OPTIONS + REAL VIX/NIFTY,Full Period,143,141,-345371.03,-324338.37,21032.66,-6.91,-0.58,3.95,-0.15,-1.62,-13.25,53.1,0.88,7
+real_options: REAL NSE OPTIONS + REAL VIX/NIFTY,1. Pre-2020,62,62,6904.96,14622.29,7717.33,0.14,0.03,2.32,0.01,-2.18,-7.43,53.2,1.01,0
+real_options: REAL NSE OPTIONS + REAL VIX/NIFTY,2. COVID-19 (Feb-Jun 2020),5,5,-276824.72,-275820.09,1004.63,-5.54,-13.29,10.19,-1.3,-1.85,-6.28,20.0,0.23,5
+real_options: REAL NSE OPTIONS + REAL VIX/NIFTY,3. 2021-2024 Post-COVID,50,48,47552.27,54275.2,6722.92,0.95,0.23,2.93,0.08,-1.86,-6.13,54.0,1.06,0
+real_options: REAL NSE OPTIONS + REAL VIX/NIFTY,4. Post-SEBI Reforms (Oct 2024+),26,26,-123003.55,-117415.77,5587.78,-2.46,-1.14,6.26,-0.18,-1.21,-5.65,57.7,0.87,0

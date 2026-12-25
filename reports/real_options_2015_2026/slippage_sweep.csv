@@ -1,0 +1,12 @@
+Data Mode,Slippage Model,Slippage Level,Slippage (INR pts),Net Return (%),Ann. Net Return (%),Net Sharpe,Max DD (%),Total Net PnL (INR),Edge Retained
+real_options: REAL NSE OPTIONS + REAL VIX/NIFTY,ticks,0 ticks,0.0,-6.84,-0.57,-0.15,-13.22,-341795.03,False
+real_options: REAL NSE OPTIONS + REAL VIX/NIFTY,ticks,2 ticks,0.1,-6.91,-0.58,-0.15,-13.25,-345371.03,False
+real_options: REAL NSE OPTIONS + REAL VIX/NIFTY,ticks,4 ticks,0.2,-6.98,-0.59,-0.15,-13.28,-348947.03,False
+real_options: REAL NSE OPTIONS + REAL VIX/NIFTY,ticks,10 ticks,0.5,-7.19,-0.6,-0.15,-13.38,-359675.03,False
+real_options: REAL NSE OPTIONS + REAL VIX/NIFTY,ticks,20 ticks,1.0,-7.55,-0.63,-0.16,-13.54,-377555.03,False
+real_options: REAL NSE OPTIONS + REAL VIX/NIFTY,ticks,40 ticks,2.0,-8.27,-0.69,-0.18,-13.86,-413315.03,False
+real_options: REAL NSE OPTIONS + REAL VIX/NIFTY,ticks,100 ticks,5.0,-10.41,-0.87,-0.22,-14.83,-520595.03,False
+real_options: REAL NSE OPTIONS + REAL VIX/NIFTY,pct_of_premium,25 bps (0.25%),,-7.26,-0.61,-0.15,-13.37,-363234.4,False
+real_options: REAL NSE OPTIONS + REAL VIX/NIFTY,pct_of_premium,50 bps (0.50%),,-7.69,-0.65,-0.16,-13.52,-384673.78,False
+real_options: REAL NSE OPTIONS + REAL VIX/NIFTY,pct_of_premium,100 bps (1.00%),,-8.55,-0.72,-0.18,-13.83,-427552.52,False
+real_options: REAL NSE OPTIONS + REAL VIX/NIFTY,pct_of_premium,200 bps (2.00%),,-10.27,-0.86,-0.22,-14.44,-513310.01,False

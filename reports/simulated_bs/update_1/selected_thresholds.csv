@@ -1,0 +1,9 @@
+strategy,signal,selected_threshold,development_selection_sharpe,development_cycles,heldout_used_for_selection
+New: direct VRP prediction,predicted_vrp,-0.0124102591047562,,0,False
+New: implied-realised spread,implied_realized_spread,-0.0002761334810073,,0,False
+New: VIX momentum 5d,vix_momentum_5d_favorable,-0.0988776680593361,,0,False
+New: VIX momentum 10d,vix_momentum_10d_favorable,-0.1163576469661469,,0,False
+New: VIX momentum 21d,vix_momentum_21d_favorable,-0.2122604150788169,,0,False
+New: downside-risk filter,downside_risk_favorable,-1.7743225742585391,,0,False
+New: VIX-Nifty divergence,vix_nifty_divergence_favorable,-0.963421724299662,,0,False
+New: combined Ridge,combined_predicted_vrp,-0.0021123610865218,,0,False

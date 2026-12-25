@@ -1,0 +1,15 @@
+strategy,sample,target_annualized_vol_pct,unscaled_annualized_vol_pct,posthoc_scale_factor,matched_vol_net_return_pct,matched_vol_sharpe,matched_vol_max_drawdown_pct,interpretation
+Core 1: always-sell,held_out,5.0,6.487251703487333,0.7707424081159306,-1.5086185800654128,-0.15086185800654123,-4.367203788823723,Post-hoc risk normalization only; not a simulated position-size or margin result.
+Core 1: original VIX-scaled,held_out,5.0,32.38402820311927,0.15439709873765467,-1.691793992824136,-0.16917939928241352,-4.359434376687325,Post-hoc risk normalization only; not a simulated position-size or margin result.
+Core 1 reference: VIX z-score only,held_out,5.0,4.900834600095888,1.0202343902612365,-6.324055562851191,-0.632405556285119,-7.053241339100006,Post-hoc risk normalization only; not a simulated position-size or margin result.
+Core 1 reference: Ridge VRP only,held_out,5.0,3.014675315654322,1.6585534017665091,3.2251643611818626,0.3225164361181862,-4.50490657319339,Post-hoc risk normalization only; not a simulated position-size or margin result.
+Core 1: original filtered (selected development thresholds),held_out,5.0,6.297017605787479,0.7940266826322014,-3.9871185156221625,-0.3987118515622163,-5.532857064847708,Post-hoc risk normalization only; not a simulated position-size or margin result.
+New: direct VRP prediction,held_out,5.0,6.487251703487333,0.7707424081159306,-1.5086185800654128,-0.15086185800654123,-4.367203788823723,Post-hoc risk normalization only; not a simulated position-size or margin result.
+New: implied-realised spread,held_out,5.0,6.305897390791623,0.7929085568854009,-3.6841486346611085,-0.3684148634661107,-4.929005088539692,Post-hoc risk normalization only; not a simulated position-size or margin result.
+New: VIX momentum 5d,held_out,5.0,5.553028444342104,0.9004095783255754,-0.05003015627356722,-0.00500301562735672,-5.997365811905109,Post-hoc risk normalization only; not a simulated position-size or margin result.
+New: VIX momentum 10d,held_out,5.0,4.18641569716338,1.194339110515921,6.796172169380638,0.6796172169380637,-3.9899768327199103,Post-hoc risk normalization only; not a simulated position-size or margin result.
+New: VIX momentum 21d,held_out,5.0,4.130093484540344,1.2106263499157748,5.456106519038742,0.545610651903874,-4.263631249485558,Post-hoc risk normalization only; not a simulated position-size or margin result.
+New: downside-risk filter,held_out,5.0,5.678455539780945,0.8805211144072606,2.1539083035403728,0.2153908303540372,-4.789132857566851,Post-hoc risk normalization only; not a simulated position-size or margin result.
+New: VIX-Nifty divergence,held_out,5.0,5.679354012994351,0.8803818160586591,2.090401863122388,0.20904018631223875,-4.791247463342078,Post-hoc risk normalization only; not a simulated position-size or margin result.
+New: combined Ridge,held_out,5.0,0.0,0.0,0.0,0.0,0.0,Post-hoc risk normalization only; not a simulated position-size or margin result.
+Core 1: iron condor,held_out,5.0,2.103617889271553,2.376857520322483,-3.347306179920119,-0.33473061799201176,-7.347145245103142,Post-hoc risk normalization only; not a simulated position-size or margin result.

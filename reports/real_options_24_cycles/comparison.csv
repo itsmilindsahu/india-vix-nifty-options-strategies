@@ -1,5 +1,8 @@
-Strategy,Old premiums,Old executed / skipped,Old net P&L (INR),Old net ann. return (%),Old net volatility (%),Old net Sharpe,Old net max drawdown (%),New premiums,New executed / skipped,New net P&L (INR),New net ann. return (%),New net volatility (%),New net Sharpe,New net max drawdown (%)
-Straddle (always_sell),simulated_bs,24 / 0,339088.42,3.19,7.11,-0.41,-5.61,real NSE options,24 / 0,105029.08,0.8,7.23,-0.73,-5.93
-Straddle (filtered; frozen original thresholds),simulated_bs,20 / 4,176966.37,1.56,6.66,-0.68,-8.27,real NSE options,20 / 4,-45856.7,-0.68,6.76,-1.0,-9.18
-Straddle (vix_scaled),simulated_bs,24 / 0,1540964.87,8.35,36.94,0.25,-31.61,real NSE options,24 / 0,417371.44,-3.4,37.51,-0.06,-36.01
-Iron Condor (always_sell),simulated_bs,24 / 0,8664.42,0.03,3.56,-1.75,-4.09,real NSE options,15 / 9,-86379.19,-0.89,2.59,-2.77,-3.88
+Data Mode,Strategy / Rule,Executed Trades,Skipped Trades,Gross PnL (INR),Net PnL (INR),Total Costs (INR),Gross Win Rate (%),Net Win Rate (%),Gross Ann. Return (%),Net Ann. Return (%),Gross Volatility (%),Net Volatility (%),Gross Sharpe,Net Sharpe,Gross option-P&L Sharpe (no RF),Net option-P&L Sharpe (no RF),Gross collateral-excess Sharpe,Net collateral-excess Sharpe,Gross Max DD (%),Net Max DD (%)
+real_options: REAL NSE OPTIONS + REAL VIX/NIFTY,Straddle (always_sell),24,0,-92495.77,-97867.88,5372.12,58.3,58.3,-0.92,-0.98,6.49,6.49,-0.14,-0.15,-0.14,-0.15,-0.27,-0.28,-5.6,-5.62
+real_options: REAL NSE OPTIONS + REAL VIX/NIFTY,Straddle (filtered),21,3,-246254.38,-251069.55,4815.17,52.4,52.4,-2.46,-2.51,6.3,6.3,-0.39,-0.4,-0.39,-0.4,-0.51,-0.51,-6.92,-6.94
+real_options: REAL NSE OPTIONS + REAL VIX/NIFTY,Straddle (vix_scaled),24,0,-525571.61,-547871.04,22299.44,58.3,58.3,-5.26,-5.48,32.38,32.38,-0.16,-0.17,-0.16,-0.17,-0.28,-0.29,-24.45,-24.58
+real_options: REAL NSE OPTIONS + REAL VIX/NIFTY,Iron Condor (always_sell),16,8,-67422.43,-70414.53,2992.1,75.0,75.0,-0.67,-0.7,2.1,2.1,-0.32,-0.33,-0.32,-0.33,-0.45,-0.46,-3.15,-3.17
+real_options: REAL NSE OPTIONS + REAL VIX/NIFTY,"Straddle (Walk-Forward OOS, development)",0,0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+real_options: REAL NSE OPTIONS + REAL VIX/NIFTY,"Straddle (selected thresholds, development)",0,0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+real_options: REAL NSE OPTIONS + REAL VIX/NIFTY,Straddle (final held-out OOS),21,3,-246254.38,-251069.55,4815.17,52.4,52.4,-2.46,-2.51,6.3,6.3,-0.39,-0.4,-0.39,-0.4,-0.51,-0.51,-6.92,-6.94

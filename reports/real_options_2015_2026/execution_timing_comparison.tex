@@ -1,0 +1,18 @@
+\begin{table}
+\caption{Strategy Report: execution_timing_comparison — real_options: REAL NSE OPTIONS + REAL VIX/NIFTY}
+\label{tab:performance}
+\begin{tabular}{llrrrrrrrrrrrrrrrrrrrl}
+\toprule
+Data Mode & Strategy / Rule & Executed Trades & Skipped Trades & Gross PnL (INR) & Net PnL (INR) & Total Costs (INR) & Gross Win Rate (\%) & Net Win Rate (\%) & Gross Ann. Return (\%) & Net Ann. Return (\%) & Gross Volatility (\%) & Net Volatility (\%) & Gross Sharpe & Net Sharpe & Gross option-P\&L Sharpe (no RF) & Net option-P\&L Sharpe (no RF) & Gross collateral-excess Sharpe & Net collateral-excess Sharpe & Gross Max DD (\%) & Net Max DD (\%) & Execution Timing \\
+\midrule
+real\_options: REAL NSE OPTIONS + REAL VIX/NIFTY & Straddle (always\_sell) [signal t, fill t] & 24 & 0 & -92625.770000 & -97994.170000 & 5368.400000 & 58.300000 & 58.300000 & -0.930000 & -0.980000 & 6.490000 & 6.490000 & -0.140000 & -0.150000 & -0.140000 & -0.150000 & -0.270000 & -0.280000 & -5.600000 & -5.620000 & t (same-day settlement) \\
+real\_options: REAL NSE OPTIONS + REAL VIX/NIFTY & Straddle (always\_sell) [signal t, fill t+1] & 2 & 22 & -11684.820000 & -12157.920000 & 473.100000 & 50.000000 & 50.000000 & -0.120000 & -0.120000 & 1.380000 & 1.380000 & -0.080000 & -0.090000 & -0.080000 & -0.090000 & -0.140000 & -0.140000 & -1.460000 & -1.470000 & t+1 (next-day settlement) \\
+real\_options: REAL NSE OPTIONS + REAL VIX/NIFTY & Straddle (filtered) [signal t, fill t] & 18 & 6 & -305980.790000 & -310169.640000 & 4188.850000 & 50.000000 & 50.000000 & -3.060000 & -3.100000 & 5.830000 & 5.830000 & -0.520000 & -0.530000 & -0.520000 & -0.530000 & -0.630000 & -0.640000 & -6.880000 & -6.940000 & t (same-day settlement) \\
+real\_options: REAL NSE OPTIONS + REAL VIX/NIFTY & Straddle (filtered) [signal t, fill t+1] & 2 & 22 & -11684.820000 & -12157.920000 & 473.100000 & 50.000000 & 50.000000 & -0.120000 & -0.120000 & 1.380000 & 1.380000 & -0.080000 & -0.090000 & -0.080000 & -0.090000 & -0.140000 & -0.140000 & -1.460000 & -1.470000 & t+1 (next-day settlement) \\
+real\_options: REAL NSE OPTIONS + REAL VIX/NIFTY & Straddle (vix\_scaled) [signal t, fill t] & 24 & 0 & -526221.610000 & -548502.450000 & 22280.840000 & 58.300000 & 58.300000 & -5.260000 & -5.490000 & 32.380000 & 32.380000 & -0.160000 & -0.170000 & -0.160000 & -0.170000 & -0.280000 & -0.290000 & -24.460000 & -24.580000 & t (same-day settlement) \\
+real\_options: REAL NSE OPTIONS + REAL VIX/NIFTY & Straddle (vix\_scaled) [signal t, fill t+1] & 2 & 22 & 76215.820000 & 74167.570000 & 2048.250000 & 50.000000 & 50.000000 & 0.760000 & 0.740000 & 6.800000 & 6.790000 & 0.110000 & 0.110000 & 0.110000 & 0.110000 & 0.060000 & 0.050000 & -5.850000 & -5.870000 & t+1 (next-day settlement) \\
+real\_options: REAL NSE OPTIONS + REAL VIX/NIFTY & Iron Condor (always\_sell) [signal t, fill t] & 17 & 7 & -62232.430000 & -65348.660000 & 3116.230000 & 76.500000 & 76.500000 & -0.620000 & -0.650000 & 2.100000 & 2.110000 & -0.300000 & -0.310000 & -0.300000 & -0.310000 & -0.430000 & -0.440000 & -3.150000 & -3.160000 & t (same-day settlement) \\
+real\_options: REAL NSE OPTIONS + REAL VIX/NIFTY & Iron Condor (always\_sell) [signal t, fill t+1] & 1 & 23 & -29969.880000 & -30153.690000 & 183.810000 & 0.000000 & 0.000000 & -0.300000 & -0.300000 & 0.420000 & 0.430000 & -0.710000 & -0.710000 & -0.710000 & -0.710000 & -0.710000 & -0.710000 & -0.600000 & -0.600000 & t+1 (next-day settlement) \\
+\bottomrule
+\end{tabular}
+\end{table}

@@ -1,0 +1,15 @@
+\begin{table}
+\caption{Strategy Report: held_out_comparison — real_options: REAL NSE OPTIONS + REAL VIX/NIFTY}
+\label{tab:performance}
+\begin{tabular}{llrrrrrrrrrrrrrrrrrrr}
+\toprule
+Data Mode & Strategy / Rule & Executed Trades & Skipped Trades & Gross PnL (INR) & Net PnL (INR) & Total Costs (INR) & Gross Win Rate (\%) & Net Win Rate (\%) & Gross Ann. Return (\%) & Net Ann. Return (\%) & Gross Volatility (\%) & Net Volatility (\%) & Gross Sharpe & Net Sharpe & Gross option-P\&L Sharpe (no RF) & Net option-P\&L Sharpe (no RF) & Gross collateral-excess Sharpe & Net collateral-excess Sharpe & Gross Max DD (\%) & Net Max DD (\%) \\
+\midrule
+real\_options: REAL NSE OPTIONS + REAL VIX/NIFTY & Straddle (always\_sell, final held-out OOS) & 24 & 0 & -92625.770000 & -97994.170000 & 5368.400000 & 58.300000 & 58.300000 & -0.930000 & -0.980000 & 6.490000 & 6.490000 & -0.140000 & -0.150000 & -0.140000 & -0.150000 & -0.270000 & -0.280000 & -5.600000 & -5.620000 \\
+real\_options: REAL NSE OPTIONS + REAL VIX/NIFTY & Straddle (filtered, selected thresholds; final held-out OOS) & 18 & 6 & -305980.790000 & -310169.640000 & 4188.850000 & 50.000000 & 50.000000 & -3.060000 & -3.100000 & 5.830000 & 5.830000 & -0.520000 & -0.530000 & -0.520000 & -0.530000 & -0.630000 & -0.640000 & -6.880000 & -6.940000 \\
+real\_options: REAL NSE OPTIONS + REAL VIX/NIFTY & Straddle (vix\_scaled, final held-out OOS) & 24 & 0 & -526221.610000 & -548502.450000 & 22280.840000 & 58.300000 & 58.300000 & -5.260000 & -5.490000 & 32.380000 & 32.380000 & -0.160000 & -0.170000 & -0.160000 & -0.170000 & -0.280000 & -0.290000 & -24.460000 & -24.580000 \\
+real\_options: REAL NSE OPTIONS + REAL VIX/NIFTY & Iron Condor (always\_sell, final held-out OOS) & 17 & 7 & -62232.430000 & -65348.660000 & 3116.230000 & 76.500000 & 76.500000 & -0.620000 & -0.650000 & 2.100000 & 2.110000 & -0.300000 & -0.310000 & -0.300000 & -0.310000 & -0.430000 & -0.440000 & -3.150000 & -3.160000 \\
+real\_options: REAL NSE OPTIONS + REAL VIX/NIFTY & Cash (0\% return benchmark) & 0 & 0 & 0.000000 & 0.000000 & 0.000000 & 0.000000 & 0.000000 & 0.000000 & 0.000000 & 0.000000 & 0.000000 & 0.000000 & 0.000000 & 0.000000 & 0.000000 & 0.000000 & 0.000000 & 0.000000 & 0.000000 \\
+\bottomrule
+\end{tabular}
+\end{table}

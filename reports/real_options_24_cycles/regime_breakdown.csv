@@ -1,0 +1,3 @@
+Data Mode,Regime,Cycles,Executed,Total Net PnL (INR),Gross PnL (INR),Total Costs (INR),Net Return (%),Ann. Net Return (%),Ann. Net Vol (%),Net Sharpe,Net Sortino,Max DD (%),Hit Rate (%),Profit Factor,Tail Losses
+real_options: REAL NSE OPTIONS + REAL VIX/NIFTY,Full Period,24,24,-97867.88,-92495.77,5372.12,-1.96,-0.98,6.49,-0.15,-1.15,-5.62,58.3,0.89,0
+real_options: REAL NSE OPTIONS + REAL VIX/NIFTY,4. Post-SEBI Reforms (Oct 2024+),24,24,-97867.88,-92495.77,5372.12,-1.96,-0.98,6.49,-0.15,-1.15,-5.62,58.3,0.89,0

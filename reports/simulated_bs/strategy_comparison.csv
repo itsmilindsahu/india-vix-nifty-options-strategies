@@ -1,0 +1,8 @@
+Data Mode,Strategy / Rule,Executed Trades,Skipped Trades,Gross PnL (INR),Net PnL (INR),Total Costs (INR),Gross Win Rate (%),Net Win Rate (%),Gross Ann. Return (%),Net Ann. Return (%),Gross Volatility (%),Net Volatility (%),Gross Sharpe,Net Sharpe,Gross option-P&L Sharpe (no RF),Net option-P&L Sharpe (no RF),Gross collateral-excess Sharpe,Net collateral-excess Sharpe,Gross Max DD (%),Net Max DD (%)
+simulated_bs: SIMULATED PREMIUMS - not NSE prices,Straddle (always_sell),23,1,19928.41,14468.68,5459.73,56.5,56.5,0.2,0.14,6.49,6.49,0.03,0.02,0.03,0.02,-0.09,-0.1,-5.2,-5.21
+simulated_bs: SIMULATED PREMIUMS - not NSE prices,Straddle (filtered),20,4,-144378.0,-149263.45,4885.45,50.0,50.0,-1.44,-1.49,6.3,6.3,-0.23,-0.24,-0.23,-0.24,-0.34,-0.35,-6.59,-6.6
+simulated_bs: SIMULATED PREMIUMS - not NSE prices,Straddle (vix_scaled),23,1,-26732.68,-49556.6,22823.92,56.5,56.5,-0.27,-0.5,32.38,32.38,-0.01,-0.02,-0.01,-0.02,-0.12,-0.13,-21.72,-21.83
+simulated_bs: SIMULATED PREMIUMS - not NSE prices,Iron Condor (always_sell),24,0,-89623.66,-94167.47,4543.81,75.0,75.0,-0.9,-0.94,3.14,3.15,-0.29,-0.3,-0.29,-0.3,-0.41,-0.43,-3.53,-3.58
+simulated_bs: SIMULATED PREMIUMS - not NSE prices,"Straddle (Walk-Forward OOS, development)",0,0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+simulated_bs: SIMULATED PREMIUMS - not NSE prices,"Straddle (selected thresholds, development)",0,0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+simulated_bs: SIMULATED PREMIUMS - not NSE prices,Straddle (final held-out OOS),20,4,-144378.0,-149263.45,4885.45,50.0,50.0,-1.44,-1.49,6.3,6.3,-0.23,-0.24,-0.23,-0.24,-0.34,-0.35,-6.59,-6.6
