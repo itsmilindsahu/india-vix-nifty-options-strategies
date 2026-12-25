@@ -65,8 +65,6 @@ class CostModel:
             end = sched.get("effective_to", "2099-12-31")
             if start <= dt_str <= end:
                 return sched
-        if self.schedules:
-            return self.schedules[-1]
         raise ValueError(f"No cost schedule found covering date: {dt_str}")
 
     def compute_trade_costs(
@@ -83,16 +81,17 @@ class CostModel:
             trade.net_pnl = 0.0
             return CostBreakdown(0, 0, 0, 0, 0, 0, 0, 0)
 
-        sched = self.get_schedule_for_date(trade.entry_date)
+        entry_sched = self.get_schedule_for_date(trade.entry_date)
+        expiry_sched = self.get_schedule_for_date(trade.expiry_date)
 
         # Statutory rates (VERIFY AGAINST CURRENT NSE/SEBI/Budget NOTIFICATIONS)
-        brokerage_per_order = float(sched.get("brokerage_per_order", 20.0))
-        stt_sell_rate = float(sched.get("stt_sell_premium_rate", 0.0010))
-        stt_exercise_rate = float(sched.get("stt_exercise_rate", 0.00125))
-        exchange_rate = float(sched.get("exchange_txn_charge_rate", 0.00035))
-        sebi_rate = float(sched.get("sebi_turnover_fee_rate", 0.000001))
-        stamp_buy_rate = float(sched.get("stamp_duty_buy_rate", 0.00003))
-        gst_rate = float(sched.get("gst_rate", 0.18))
+        brokerage_per_order = float(entry_sched.get("brokerage_per_order", 20.0))
+        stt_sell_rate = float(entry_sched.get("stt_sell_premium_rate", 0.0010))
+        stt_exercise_rate = float(expiry_sched.get("stt_exercise_rate", 0.00125))
+        exchange_rate = float(entry_sched.get("exchange_txn_charge_rate", 0.00035))
+        sebi_rate = float(entry_sched.get("sebi_turnover_fee_rate", 0.000001))
+        stamp_buy_rate = float(entry_sched.get("stamp_duty_buy_rate", 0.00003))
+        gst_rate = float(entry_sched.get("gst_rate", 0.18))
 
         # Slippage rate per unit
         slip_mode = self.slippage_config.get("mode", "ticks")

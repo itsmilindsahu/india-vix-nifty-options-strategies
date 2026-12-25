@@ -99,6 +99,29 @@ def test_effective_date_schedule_switching(config_costs_path):
     s3 = cost_model.get_schedule_for_date(pd.Timestamp("2024-11-01"))
     assert s3["stt_sell_premium_rate"] == 0.0010
 
+    s4 = cost_model.get_schedule_for_date(pd.Timestamp("2026-03-31"))
+    assert s4["stt_sell_premium_rate"] == 0.0010
+    s5 = cost_model.get_schedule_for_date(pd.Timestamp("2026-04-01"))
+    assert s5["stt_sell_premium_rate"] == 0.0015
+    assert s5["stt_exercise_rate"] == 0.0015
+
+    with pytest.raises(ValueError, match="No cost schedule"):
+        cost_model.get_schedule_for_date(pd.Timestamp("1900-01-01"))
+
+
+def test_exercise_stt_uses_expiry_schedule(config_costs_path):
+    cost_model = CostModel(config_costs_path)
+    trade = StrategyTrade(
+        cycle_id="2026-04", strategy_name="long_call", rule_name="test",
+        entry_date=pd.Timestamp("2026-03-31"), expiry_date=pd.Timestamp("2026-04-30"),
+        spot_entry=25000.0, spot_expiry=26000.0, vix_entry=15.0, vix_zscore=0.0,
+        predicted_vrp=0.0, num_lots=1, lot_size=65, total_qty=65,
+    )
+    trade.legs = [TradeLeg("CE", 25000.0, 1, 100.0, 1000.0, 65)]
+    trade.gross_pnl = 58500.0
+    breakdown = cost_model.compute_trade_costs(trade)
+    assert breakdown.stt == pytest.approx(0.0015 * 1000.0 * 65)
+
 
 def test_bhav_spread_proxy_replaces_flat_tick(config_costs_path):
     cost_model = CostModel(config_costs_path)

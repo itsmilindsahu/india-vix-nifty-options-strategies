@@ -29,3 +29,11 @@ FAOP66938's proposed Monday change was deferred by FAOP67338, and the later
 Tuesday rule applies from September 2025. The 64 cached bhavcopies include the
 corrected March 25, 2025 entry session. P&L movement will be reported after the
 full P0 rerun.
+
+## P0.3: effective-dated STT
+
+The schedule now ends the 0.10% sale / 0.125% exercise rates on 2026-03-31
+and starts 0.15% for both on 2026-04-01. Entry charges use the entry-date
+schedule; exercise STT uses the expiry-date schedule. An unmatched date now
+raises. The 2026 rate is cited to the NSE tax schedule page. Headline P&L
+movement will be reported after the full P0 rerun.
