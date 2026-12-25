@@ -4,6 +4,8 @@ from typing import List, Optional, Tuple, Union
 import numpy as np
 import pandas as pd
 from sklearn.linear_model import Ridge, LinearRegression
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
 
 
 def compute_trailing_realized_variance(
@@ -115,7 +117,7 @@ class WalkForwardVrpPredictor:
 
         # Select model
         if self.model_type == "ridge":
-            model = Ridge(alpha=self.alpha)
+            model = make_pipeline(StandardScaler(), Ridge(alpha=self.alpha))
         else:
             model = LinearRegression()
 

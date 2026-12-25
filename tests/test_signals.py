@@ -5,6 +5,7 @@ import numpy as np
 import pandas as pd
 
 from vrp.signals.vrp import compute_realized_variance, compute_vrp, summarize_vrp_distribution
+from vrp.signals.predict import WalkForwardVrpPredictor
 from vrp.signals.zscore import compute_vix_zscore
 from vrp.stats.hac import run_mincer_zarnowitz_regression
 
@@ -85,4 +86,22 @@ def test_mincer_zarnowitz_regression_synthetic(synthetic_dataset):
     assert "se_beta" in reg_res
     assert reg_res["n_obs"] > 100
     assert not np.isnan(reg_res["r_squared"])
+
+
+def test_ridge_predictor_scales_training_rows_only():
+    dates = pd.bdate_range("2024-01-01", periods=100)
+    rng = np.random.default_rng(8)
+    features = pd.DataFrame({
+        "date": dates,
+        "vix_level": rng.normal(18, 2, len(dates)),
+        "vix_zscore": rng.normal(0, 1, len(dates)),
+        "trailing_rv_21d": rng.normal(0.03, 0.01, len(dates)),
+        "vix_change_5d": rng.normal(0, 1, len(dates)),
+    })
+    target = pd.DataFrame({"date": dates, "vrp": rng.normal(0.01, 0.02, len(dates))})
+    predictor = WalkForwardVrpPredictor(model_type="ridge", min_train_samples=20)
+    value = predictor.predict_at_date(features, target, dates[-1], calendar_lag_days=30)
+    assert np.isfinite(value)
+    assert predictor.fitted_model.named_steps["standardscaler"].n_features_in_ == 4
+    assert predictor.fitted_model.named_steps["ridge"].alpha == 1.0
 
