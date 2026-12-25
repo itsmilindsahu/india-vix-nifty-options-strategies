@@ -27,7 +27,10 @@ from vrp.data.modes import get_data_mode_label
 from vrp.experiments.animations import generate_animations
 from vrp.signals.predict import build_signal_features
 from vrp.signals.vrp import compute_vrp
-from vrp.stats.bootstrap import bootstrap_sharpe_and_pnl_ci
+from vrp.stats.bootstrap import (
+    bootstrap_paired_sharpe_diff_ci,
+    bootstrap_sharpe_and_pnl_ci,
+)
 
 LOGGER = logging.getLogger(__name__)
 CAPITAL_INR = 5_000_000.0
@@ -386,10 +389,9 @@ def _statistical_tests(
         joined = ref[["cycle_id", "net_pnl"]].merge(
             candidate[["cycle_id", "net_pnl"]], on="cycle_id", suffixes=("_always", "_filter")
         )
-        diff = (
-            pd.to_numeric(joined["net_pnl_filter"], errors="coerce").fillna(0.0)
-            - pd.to_numeric(joined["net_pnl_always"], errors="coerce").fillna(0.0)
-        ) / CAPITAL_INR
+        cand_rets = pd.to_numeric(joined["net_pnl_filter"], errors="coerce").fillna(0.0) / CAPITAL_INR
+        ref_rets = pd.to_numeric(joined["net_pnl_always"], errors="coerce").fillna(0.0) / CAPITAL_INR
+        diff = cand_rets - ref_rets
         if len(diff) < 8:
             continue
         if np.allclose(diff.to_numpy(), 0.0):
@@ -408,6 +410,14 @@ def _statistical_tests(
             seed=42,
             annualization_factor=ANNUALIZATION,
         )
+        sharpe_diff_ci = bootstrap_paired_sharpe_diff_ci(
+            cand_rets.to_numpy(),
+            ref_rets.to_numpy(),
+            reps=bootstrap_reps,
+            expected_block_size=3.0,
+            seed=42,
+            annualization_factor=ANNUALIZATION,
+        )
         rows.append(
             {
                 "strategy": name,
@@ -420,6 +430,13 @@ def _statistical_tests(
                 ),
                 "paired_block_bootstrap_mean_ci_high_pp": float(
                     bootstrap.get("mean_ret_ci_upper", np.nan) * 100.0
+                ),
+                "sharpe_diff_vs_always": float(sharpe_diff_ci.get("sharpe_diff_point", np.nan)),
+                "paired_block_bootstrap_sharpe_diff_ci_low": float(
+                    sharpe_diff_ci.get("sharpe_diff_ci_lower", np.nan)
+                ),
+                "paired_block_bootstrap_sharpe_diff_ci_high": float(
+                    sharpe_diff_ci.get("sharpe_diff_ci_upper", np.nan)
                 ),
                 "interpretation_at_5pct": "supported" if hac_p_value < 0.05 else "not statistically supported",
             }
@@ -816,13 +833,21 @@ def run_experiments(
         output / "heldout_comparison.csv", index=False
     )
 
-    new_strategy_names = list(FILTER_SIGNALS)
+    test_strategy_names = [
+        "Core 1: original filtered (selected development thresholds)",
+        "Core 1: original VIX-scaled",
+        "Core 1 reference: VIX z-score only",
+        "Core 1 reference: Ridge VRP only",
+        "Core 1: iron condor",
+        *list(FILTER_SIGNALS),
+    ]
     test_tables = _statistical_tests(
-        {name: strategies[name] for name in new_strategy_names},
+        {name: strategies[name] for name in test_strategy_names if name in strategies},
         source_always,
         source_always[source_always["cycle_id"].isin(heldout_ids)],
         bootstrap_reps,
     )
+    test_tables["holm_hypothesis_count"] = len(test_tables)
     test_tables.to_csv(output / "statistical_tests.csv", index=False)
 
     regime_strategies = dict(strategies)

@@ -4,7 +4,11 @@ import pytest
 import numpy as np
 import pandas as pd
 
-from vrp.stats.bootstrap import bootstrap_sharpe_and_pnl_ci
+from vrp.experiments.new_filters import _statistical_tests
+from vrp.stats.bootstrap import (
+    bootstrap_paired_sharpe_diff_ci,
+    bootstrap_sharpe_and_pnl_ci,
+)
 from vrp.stats.deflated_sharpe import (
     EvaluationCounter,
     deflated_sharpe_ratio,
@@ -66,3 +70,29 @@ def test_stationary_bootstrap_ci():
     assert "sharpe_ci_upper" in res
     assert res["sharpe_ci_lower"] < res["sharpe_ci_upper"]
     assert res["mean_ret_ci_lower"] < res["mean_ret_ci_upper"]
+
+
+def test_paired_sharpe_diff_ci_and_statistical_tests():
+    rng = np.random.default_rng(7)
+    n = 24
+    cycles = [f"2025-{i + 1:02d}" for i in range(n)]
+    bench_pnl = rng.normal(5000.0, 40000.0, n)
+    cand_pnl = bench_pnl + rng.normal(15000.0, 10000.0, n)
+
+    res = bootstrap_paired_sharpe_diff_ci(cand_pnl / 5_000_000.0, bench_pnl / 5_000_000.0, reps=200)
+    assert res["sharpe_diff_ci_lower"] < res["sharpe_diff_ci_upper"]
+    assert res["sharpe_diff_ci_lower"] <= res["sharpe_diff_point"] <= res["sharpe_diff_ci_upper"]
+
+    base = pd.DataFrame({"cycle_id": cycles, "net_pnl": bench_pnl})
+    cand = pd.DataFrame({"cycle_id": cycles, "net_pnl": cand_pnl})
+    other = pd.DataFrame({"cycle_id": cycles, "net_pnl": bench_pnl - 2000.0})
+    stats_df = _statistical_tests(
+        {"Core 1: original filtered": other, "VIX-Nifty divergence": cand},
+        base,
+        base,
+        bootstrap_reps=200,
+    )
+    assert len(stats_df) == 2
+    assert "paired_block_bootstrap_sharpe_diff_ci_low" in stats_df.columns
+    assert "paired_block_bootstrap_sharpe_diff_ci_high" in stats_df.columns
+    assert "holm_adjusted_p_value" in stats_df.columns

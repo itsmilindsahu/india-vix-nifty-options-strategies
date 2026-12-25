@@ -75,3 +75,51 @@ def bootstrap_sharpe_and_pnl_ci(
         "mean_pnl_ci_upper": float(np.percentile(boot_mean_pnls, high_pct)) if pnl_series is not None else 0.0,
     }
 
+
+def _sharpe(arr: np.ndarray, annualization_factor: float) -> float:
+    if len(arr) < 2:
+        return 0.0
+    std = float(np.std(arr, ddof=1))
+    if std <= 1e-8:
+        return 0.0
+    return float((np.mean(arr) / std) * np.sqrt(annualization_factor))
+
+
+def bootstrap_paired_sharpe_diff_ci(
+    candidate_returns: Union[pd.Series, np.ndarray],
+    benchmark_returns: Union[pd.Series, np.ndarray],
+    reps: int = 2000,
+    expected_block_size: float = 3.0,
+    alpha: float = 0.05,
+    seed: int = 42,
+    annualization_factor: float = 12.0,
+) -> dict:
+    """Compute stationary block bootstrap CI for Sharpe(candidate) - Sharpe(benchmark)."""
+    cand = np.asarray(candidate_returns, dtype=np.float64)
+    bench = np.asarray(benchmark_returns, dtype=np.float64)
+    valid = ~np.isnan(cand) & ~np.isnan(bench)
+    cand = cand[valid]
+    bench = bench[valid]
+    n_obs = len(cand)
+    if n_obs < 5:
+        return {
+            "sharpe_diff_point": np.nan,
+            "sharpe_diff_ci_lower": np.nan,
+            "sharpe_diff_ci_upper": np.nan,
+        }
+
+    bs = StationaryBootstrap(expected_block_size, cand, bench, seed=seed)
+    diffs = []
+    for data in bs.bootstrap(reps):
+        b_cand = data[0][0]
+        b_bench = data[0][1]
+        diffs.append(_sharpe(b_cand, annualization_factor) - _sharpe(b_bench, annualization_factor))
+
+    low_pct = (alpha / 2.0) * 100.0
+    high_pct = (1.0 - alpha / 2.0) * 100.0
+    return {
+        "sharpe_diff_point": _sharpe(cand, annualization_factor) - _sharpe(bench, annualization_factor),
+        "sharpe_diff_ci_lower": float(np.percentile(diffs, low_pct)),
+        "sharpe_diff_ci_upper": float(np.percentile(diffs, high_pct)),
+    }
+
