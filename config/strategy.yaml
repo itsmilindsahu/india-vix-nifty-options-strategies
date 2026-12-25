@@ -63,6 +63,17 @@ capital:
   wing_margin_discount_pct: 0.50         # Margin requirement reduction for defined-risk iron condors
   base_lots: 2                           # Default trading size in contract lots
 
+liquidity:
+  real_options:
+    min_contracts: 1                     # Reject non-traded settlement rows
+    min_open_interest: 1
+  simulated_bs:
+    min_contracts: 0                     # Simulated chains do not represent exchange volume
+    min_open_interest: 0
+  synthetic:
+    min_contracts: 0
+    min_open_interest: 0
+
 walk_forward:
   min_train_months: 36                   # Minimum expanding window training size
   step_months: 12                        # Step size per walk-forward fold

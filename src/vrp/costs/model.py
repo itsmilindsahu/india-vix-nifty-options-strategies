@@ -71,6 +71,7 @@ class CostModel:
         self,
         trade: StrategyTrade,
         slippage_ticks: Optional[float] = None,
+        slippage_bps: Optional[float] = None,
     ) -> CostBreakdown:
         """
         Compute all round-trip costs and slippage for a strategy trade.
@@ -121,7 +122,9 @@ class CostModel:
                 tot_stamp += stamp_buy_rate * entry_turnover
 
             # Entry slippage
-            if slip_mode == "ticks":
+            if slippage_bps is not None:
+                leg_slip_per_unit = leg.entry_price * (float(slippage_bps) / 10000.0)
+            elif slip_mode == "ticks":
                 leg_slip_per_unit = slippage_ticks * 0.05
             elif slip_mode == "bhav_spread":
                 observed_spread = float(getattr(leg, "spread_proxy", 0.0))

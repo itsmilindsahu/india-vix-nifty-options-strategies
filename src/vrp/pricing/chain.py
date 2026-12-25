@@ -1,8 +1,11 @@
 """Option chain utilities for strike rounding, chain lookup, and leg selection."""
 
 from typing import Dict, List, Optional, Tuple, Union
+import logging
 import numpy as np
 import pandas as pd
+
+logger = logging.getLogger(__name__)
 
 
 def round_strike(spot: float, step: int = 50) -> float:
@@ -69,10 +72,12 @@ def lookup_option_quote(
     strike: float,
     option_type: str,
     price_field: str = "settle_price",
+    min_contracts: int = 0,
+    min_open_interest: int = 0,
 ) -> Optional[dict]:
     """
     Lookup a specific option quote on entry or exit date.
-    Returns dict of quote or None if not listed or 0 volume.
+    Returns dict only when price and configurable volume/OI thresholds pass.
     """
     opt_type = option_type.upper()
     if chain_df.empty:
@@ -91,11 +96,24 @@ def lookup_option_quote(
     row = matches.iloc[0]
     price = float(row.get(price_field, row.get("settle_price", row.get("close", 0.0))))
     contracts = int(row.get("contracts", 0))
+    open_interest = int(row.get("open_interest", 0))
+    if contracts < min_contracts:
+        logger.warning(
+            "Rejecting quote %s %s %s %s: contracts %d below minimum %d",
+            date, expiry, strike, opt_type, contracts, min_contracts,
+        )
+        return None
+    if open_interest < min_open_interest:
+        logger.warning(
+            "Rejecting quote %s %s %s %s: open interest %d below minimum %d",
+            date, expiry, strike, opt_type, open_interest, min_open_interest,
+        )
+        return None
 
     return {
         "price": price,
         "contracts": contracts,
-        "open_interest": int(row.get("open_interest", 0)),
+        "open_interest": open_interest,
         "settle_price": float(row.get("settle_price", price)),
         "close": float(row.get("close", price)),
         "spread_proxy": (

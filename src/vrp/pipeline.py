@@ -442,21 +442,33 @@ def run_full_pipeline(
         expected_block_size=3,
     )
 
-    # 7. Slippage Sweep
-    slippage_df = cost_model.sweep_slippage(
-        trades=[engine.calendar.derive_monthly_cycles(options_df)[0]] if False else []
-    )
-    # Generate sweep on all trades of always_sell
-    all_trades_objs = []
-    # Use sweep directly from engine trades
+    # 7. Slippage Sweep (wide tick range + percentage-of-premium bps cases)
+    sweep_ticks = cost_model.slippage_config.get("sweep_ticks", [0, 2, 4, 10, 20, 40, 100])
+    sweep_bps = cost_model.slippage_config.get("sweep_bps", [25, 50, 100, 200])
     sweep_results = []
-    for ticks in [0, 2, 4]:
+    for ticks in sweep_ticks:
         t_df, t_ts = engine.run_backtest(
             cash_df, vix_df, options_df, strategy_name="straddle", rule_name="always_sell", slippage_ticks=ticks
         )
         sweep_results.append({
-            "Slippage Ticks": ticks,
-            "Slippage (INR pts)": ticks * 0.05,
+            "Slippage Model": "ticks",
+            "Slippage Level": f"{ticks} ticks",
+            "Slippage (INR pts)": round(ticks * 0.05, 4),
+            "Net Return (%)": round(t_ts.total_return * 100.0, 2),
+            "Ann. Net Return (%)": round(t_ts.annualized_return * 100.0, 2),
+            "Net Sharpe": round(t_ts.sharpe_ratio, 2),
+            "Max DD (%)": round(t_ts.max_drawdown * 100.0, 2),
+            "Total Net PnL (INR)": round(t_ts.total_net_pnl, 2),
+            "Edge Retained": bool(t_ts.total_net_pnl > 0),
+        })
+    for bps in sweep_bps:
+        t_df, t_ts = engine.run_backtest(
+            cash_df, vix_df, options_df, strategy_name="straddle", rule_name="always_sell", slippage_bps=bps
+        )
+        sweep_results.append({
+            "Slippage Model": "pct_of_premium",
+            "Slippage Level": f"{bps} bps ({bps / 100.0:.2f}%)",
+            "Slippage (INR pts)": None,
             "Net Return (%)": round(t_ts.total_return * 100.0, 2),
             "Ann. Net Return (%)": round(t_ts.annualized_return * 100.0, 2),
             "Net Sharpe": round(t_ts.sharpe_ratio, 2),
@@ -465,6 +477,33 @@ def run_full_pipeline(
             "Edge Retained": bool(t_ts.total_net_pnl > 0),
         })
     sweep_df = pd.DataFrame(sweep_results)
+
+    # 7b. Execution Timing Comparison (signal at t, enter at t vs t+1)
+    timing_rows = []
+    timing_specs = [
+        ("Straddle (always_sell)", "straddle", "always_sell", held_out_always_sell, None),
+        ("Straddle (filtered)", "straddle", "filtered", held_out_trades, selected_filter_params),
+        ("Straddle (vix_scaled)", "straddle", "vix_scaled", held_out_vix_scaled, None),
+        ("Iron Condor (always_sell)", "condor", "always_sell", held_out_condor, None),
+    ]
+    for label, s_name, r_name, t0_df, f_params in timing_specs:
+        t0_row = build_comparison_row(f"{label} [signal t, fill t]", t0_df, fixed_capital=engine.fixed_capital)
+        t0_row["Execution Timing"] = "t (same-day settlement)"
+        timing_rows.append(t0_row)
+        t1_df, _ = engine.run_backtest(
+            cash_df=cash_df,
+            vix_df=vix_df,
+            options_df=options_df,
+            strategy_name=s_name,
+            rule_name=r_name,
+            entry_delay_days=1,
+            filter_params=f_params,
+            cycle_ids=held_out_cycle_ids,
+        )
+        t1_row = build_comparison_row(f"{label} [signal t, fill t+1]", t1_df, fixed_capital=engine.fixed_capital)
+        t1_row["Execution Timing"] = "t+1 (next-day settlement)"
+        timing_rows.append(t1_row)
+    timing_comp_df = pd.DataFrame(timing_rows)
 
     # 8. Regime Breakdown Table
     regime_df = compute_regime_table(trades_dict["always_sell"], strat_cfg.get("regimes", {}))
@@ -551,6 +590,7 @@ def run_full_pipeline(
         "regime_breakdown": regime_df,
         "walkforward_folds": wf_folds_df,
         "slippage_sweep": sweep_df,
+        "execution_timing_comparison": timing_comp_df,
     }, output_dir=rep_path, data_mode=data_mode)
 
     # Save Trades Log CSV

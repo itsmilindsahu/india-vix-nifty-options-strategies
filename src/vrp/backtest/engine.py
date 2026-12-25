@@ -1,6 +1,7 @@
 """Event-Driven Monthly Expiry Backtest Engine."""
 
 import logging
+from dataclasses import replace
 from typing import Dict, List, Optional, Tuple, Union
 import numpy as np
 import pandas as pd
@@ -61,6 +62,8 @@ class BacktestEngine:
         strategy_name: str = "straddle",
         rule_name: str = "always_sell",
         slippage_ticks: Optional[float] = None,
+        slippage_bps: Optional[float] = None,
+        entry_delay_days: int = 0,
         filter_params: Optional[dict] = None,
         scale_params: Optional[dict] = None,
         cycle_ids: Optional[set[str]] = None,
@@ -90,6 +93,10 @@ class BacktestEngine:
             strat_cfg["data_mode"] = str(options_df["data_mode"].iloc[0])
         elif options_df.attrs.get("data_mode"):
             strat_cfg["data_mode"] = options_df.attrs["data_mode"]
+        mode_key = strat_cfg.get("data_mode", "real_options")
+        liq_cfg = self.config.get("liquidity", {}).get(mode_key, {})
+        strat_cfg["min_contracts"] = int(liq_cfg.get("min_contracts", strat_cfg.get("min_contracts", 0)))
+        strat_cfg["min_open_interest"] = int(liq_cfg.get("min_open_interest", strat_cfg.get("min_open_interest", 0)))
 
         if strategy_name == "condor":
             strategy: BaseStrategy = IronCondorStrategy(strat_cfg)
@@ -104,18 +111,33 @@ class BacktestEngine:
         for cycle in cycles:
             if cycle_ids is not None and cycle.cycle_id not in cycle_ids:
                 continue
-            entry_dt = cycle.entry_actual_date
+            signal_dt = cycle.entry_actual_date
             exp_dt = cycle.expiry_date
 
-            if entry_dt not in cash_lookup or exp_dt not in cash_lookup:
+            if entry_delay_days > 0:
+                matches = np.where(trading_calendar == signal_dt)[0]
+                if len(matches) == 0:
+                    continue
+                fill_idx = int(matches[0]) + entry_delay_days
+                if fill_idx >= len(trading_calendar):
+                    continue
+                entry_dt = pd.Timestamp(trading_calendar[fill_idx])
+                if entry_dt >= exp_dt:
+                    continue
+                exec_cycle = replace(cycle, entry_actual_date=entry_dt)
+            else:
+                entry_dt = signal_dt
+                exec_cycle = cycle
+
+            if signal_dt not in cash_lookup or entry_dt not in cash_lookup or exp_dt not in cash_lookup:
                 continue
 
             spot_entry = cash_lookup[entry_dt]
             spot_expiry = cash_lookup[exp_dt]
-            vix_entry = vix_lookup.get(entry_dt, np.nan)
+            vix_entry = vix_lookup.get(signal_dt, np.nan)
 
-            # Signal lookups at entry
-            cur_feat = features_df[features_df["date"] == entry_dt]
+            # Signal lookups at t (signal_dt), even when entry is delayed to t+1
+            cur_feat = features_df[features_df["date"] == signal_dt]
             vix_zscore = (
                 float(cur_feat["vix_zscore"].iloc[0])
                 if not cur_feat.empty and not pd.isna(cur_feat["vix_zscore"].iloc[0])
@@ -123,7 +145,7 @@ class BacktestEngine:
             )
 
             # Predict forward VRP using strictly completed historical windows
-            predicted_vrp = predictor.predict_at_date(features_df, vrp_target_df, entry_dt, calendar_lag_days=30)
+            predicted_vrp = predictor.predict_at_date(features_df, vrp_target_df, signal_dt, calendar_lag_days=30)
 
             # 4. Evaluate Rule
             if rule_name == "always_sell":
@@ -189,7 +211,7 @@ class BacktestEngine:
 
             # 5. Construct Trade
             trade = strategy.construct_trade(
-                cycle=cycle,
+                cycle=exec_cycle,
                 bhavcopy_df=options_df,
                 spot_entry=spot_entry,
                 spot_expiry=spot_expiry,
@@ -201,7 +223,9 @@ class BacktestEngine:
             )
 
             # 6. Apply Cost Model
-            self.cost_model.compute_trade_costs(trade, slippage_ticks=slippage_ticks)
+            self.cost_model.compute_trade_costs(
+                trade, slippage_ticks=slippage_ticks, slippage_bps=slippage_bps
+            )
 
             # 7. Sizing & Return Attribution
             populate_capital_and_returns(

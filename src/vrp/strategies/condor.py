@@ -31,6 +31,8 @@ class IronCondorStrategy(BaseStrategy):
         self.wing_sigma_offset = float(self.config.get("wing_sigma_offset", 1.0))
         self.strike_step = int(self.config.get("strike_step", 50))
         self.price_field = self.config.get("price_field", "settle_price")
+        self.min_contracts = int(self.config.get("min_contracts", 0))
+        self.min_open_interest = int(self.config.get("min_open_interest", 0))
 
     def construct_trade(
         self,
@@ -110,6 +112,8 @@ class IronCondorStrategy(BaseStrategy):
                     strike=strike,
                     option_type=opt_type,
                     price_field=self.price_field,
+                    min_contracts=self.min_contracts,
+                    min_open_interest=self.min_open_interest,
                 )
                 if quote is None or quote["price"] <= 0:
                     trade.skipped = True
