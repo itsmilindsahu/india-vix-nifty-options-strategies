@@ -399,10 +399,10 @@ def _save_lifecycle_animation(destination: Path) -> None:
     plt.close(fig)
 
 
-def generate_animations(project_root: str | Path) -> list[Path]:
+def generate_animations(project_root: str | Path, reports_dir: str | Path | None = None) -> list[Path]:
     """Render four historical explanatory GIFs from completed experiment outputs."""
     root = Path(project_root).resolve()
-    output = root / "reports" / "update_1"
+    output = Path(reports_dir).resolve() / "update_1" if reports_dir else root / "reports" / "update_1"
     gif_dir = output / "gifs"
     gif_dir.mkdir(parents=True, exist_ok=True)
     _, heldout = _read_heldout_trades(output)

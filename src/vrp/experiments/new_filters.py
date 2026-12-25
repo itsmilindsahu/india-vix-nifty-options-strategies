@@ -23,6 +23,7 @@ from vrp.backtest.engine import BacktestEngine
 from vrp.backtest.metrics import compute_performance_metrics
 from vrp.costs.model import CostModel
 from vrp.data.calendar import ExpiryCalendar
+from vrp.data.modes import get_data_mode_label
 from vrp.experiments.animations import generate_animations
 from vrp.signals.predict import build_signal_features
 from vrp.signals.vrp import compute_vrp
@@ -35,6 +36,15 @@ HELD_OUT_MONTHS = 24
 MIN_TRAIN_MONTHS = 36
 WF_STEP_MONTHS = 12
 COMBINED_RIDGE_ALPHA = 10.0
+
+
+def _premium_provenance(data_mode: str) -> str:
+    get_data_mode_label(data_mode)
+    return {
+        "real_options": "NSE historical option bhavcopy settlement prices; settlements are not guaranteed fills",
+        "simulated_bs": "Black-Scholes simulated premiums; not NSE historical option prices",
+        "synthetic": "Synthetic market and option data",
+    }[data_mode]
 THRESHOLD_QUANTILES = (0.15, 0.30, 0.45, 0.60, 0.75)
 
 FILTER_SIGNALS = {
@@ -250,7 +260,7 @@ def _metrics(frame: pd.DataFrame, strategy: str, sample: str) -> dict:
             "executed_cycles": int((~frame["skipped"].astype(bool)).sum()),
             "net_pnl_inr": float(pd.to_numeric(frame["net_pnl"], errors="coerce").fillna(0).sum()),
             "data_mode": str(frame.get("data_mode", pd.Series(["simulated_bs"])).iloc[0]),
-            "premium_provenance": "Black-Scholes simulated premiums; not historical NSE option prices",
+            "premium_provenance": _premium_provenance(str(frame.get("data_mode", pd.Series(["unknown"])).iloc[0])),
         }
     )
     return result
@@ -513,7 +523,7 @@ def _matched_volatility(results: dict[str, pd.DataFrame], heldout_ids: set[str])
     return pd.DataFrame(rows)
 
 
-def _save_charts(results: dict[str, pd.DataFrame], heldout_ids: set[str], output_dir: Path) -> None:
+def _save_charts(results: dict[str, pd.DataFrame], heldout_ids: set[str], output_dir: Path, mode_label: str) -> None:
     figure, axes = plt.subplots(2, 1, figsize=(13, 10), sharex=True)
     for name, original in results.items():
         frame = original[original["cycle_id"].isin(heldout_ids)].sort_values("entry_date")
@@ -525,7 +535,7 @@ def _save_charts(results: dict[str, pd.DataFrame], heldout_ids: set[str], output
             (equity / equity.cummax() - 1.0) * 100.0,
             label=name,
         )
-    axes[0].set_title("Held-out equity curves | Black-Scholes simulated premiums, not NSE prices")
+    axes[0].set_title(f"Held-out equity curves | {mode_label}")
     axes[0].set_ylabel("Growth of fixed capital")
     axes[1].set_title("Held-out drawdowns")
     axes[1].set_ylabel("Drawdown (%)")
@@ -543,6 +553,7 @@ def _save_comparison_charts(
     heldout_ids: set[str],
     matched: pd.DataFrame,
     output_dir: Path,
+    mode_label: str,
 ) -> None:
     rows = []
     for name, frame in results.items():
@@ -560,9 +571,7 @@ def _save_comparison_charts(
         axis.barh(ordered["strategy"], ordered[column], color=color)
         axis.set_title(title)
         axis.grid(axis="x", alpha=0.25)
-    figure.suptitle(
-        "Core 1 reference and Update 1 comparison | Black-Scholes simulated premiums, not NSE prices"
-    )
+    figure.suptitle(f"Core 1 reference and Update 1 comparison | {mode_label}")
     figure.tight_layout()
     figure.savefig(output_dir / "strategy_comparison.png", dpi=180)
     plt.close(figure)
@@ -581,22 +590,38 @@ def _save_comparison_charts(
     plt.close(figure)
 
 
-def run_experiments(root: Path, bootstrap_reps: int = 1000) -> dict:
+def run_experiments(
+    root: Path,
+    data_mode: str,
+    bootstrap_reps: int = 1000,
+    processed_dir: Path | None = None,
+    reports_dir: Path | None = None,
+    frozen_thresholds: dict | None = None,
+    frozen_signal_thresholds: dict[str, float] | None = None,
+) -> dict:
     """Run all new filters, preserve original reports, and emit the research tables."""
     root = root.resolve()
-    reports = root / "reports"
+    requested_mode = data_mode
+    mode_label = get_data_mode_label(requested_mode)
+    premium_provenance = _premium_provenance(requested_mode)
+    reports = (reports_dir or (root / "reports")).resolve()
     output = reports / "update_1"
     output.mkdir(parents=True, exist_ok=True)
 
-    cash = pd.read_parquet(root / "data" / "processed" / "cash.parquet")
-    vix = pd.read_parquet(root / "data" / "processed" / "vix.parquet")
-    options = pd.read_parquet(root / "data" / "processed" / "options.parquet")
+    processed = (processed_dir or (root / "data" / "processed")).resolve()
+    cash = pd.read_parquet(processed / "cash.parquet")
+    vix = pd.read_parquet(processed / "vix.parquet")
+    options = pd.read_parquet(processed / "options.parquet")
     if not {"date", "close"}.issubset(cash.columns) or not {"date", "close"}.issubset(vix.columns):
         raise ValueError("Processed inputs must contain date and close columns.")
     if options.empty:
         raise ValueError("Processed option quote data is empty.")
     premium_modes = set(options.get("premium_mode", pd.Series(dtype=str)).dropna().astype(str))
     data_mode = str(options.get("data_mode", pd.Series(["unknown"])).iloc[0])
+    if data_mode != requested_mode:
+        raise ValueError(
+            f"Requested data mode {requested_mode!r} does not match processed options mode {data_mode!r}."
+        )
 
     with open(root / "config" / "strategy.yaml", "r", encoding="utf-8") as file:
         strategy_config = yaml.safe_load(file)
@@ -608,12 +633,19 @@ def run_experiments(root: Path, bootstrap_reps: int = 1000) -> dict:
     source_always = pd.read_csv(reports / "trades_always_sell.csv", parse_dates=["entry_date", "expiry_date"])
     source_filtered = pd.read_csv(reports / "trades_filtered.csv", parse_dates=["entry_date", "expiry_date"])
     source_scaled = pd.read_csv(reports / "trades_vix_scaled.csv", parse_dates=["entry_date", "expiry_date"])
+    for name, source in (("always_sell", source_always), ("filtered", source_filtered), ("vix_scaled", source_scaled)):
+        source_modes = set(source.get("data_mode", pd.Series(dtype=str)).dropna().astype(str))
+        if source_modes and source_modes != {requested_mode}:
+            raise ValueError(f"{name} report mode {sorted(source_modes)} does not match {requested_mode}.")
     if source_always.empty:
         raise ValueError("Original always-sell trades are required as the reference series.")
     source_always = source_always.sort_values("entry_date").reset_index(drop=True)
     heldout_months = int(strategy_config.get("walk_forward", {}).get("held_out_months", HELD_OUT_MONTHS))
+    if requested_mode == "real_options" or (frozen_signal_thresholds and len(source_always) <= heldout_months):
+        heldout_months = len(source_always)
     if len(source_always) <= heldout_months:
-        raise ValueError("There are too few reference cycles to create development and held-out periods.")
+        if requested_mode != "real_options":
+            raise ValueError("There are too few reference cycles to create development and held-out periods.")
     source_always["cycle_id"] = source_always["cycle_id"].astype(str)
     heldout_ids = set(source_always.tail(heldout_months)["cycle_id"])
     first_heldout_entry = pd.to_datetime(
@@ -651,7 +683,7 @@ def run_experiments(root: Path, bootstrap_reps: int = 1000) -> dict:
     strategies["Core 1: original fixed-threshold filtered (historical trade log)"] = source_filtered.copy()
     strategies["Core 1: original VIX-scaled"] = source_scaled.copy()
 
-    selected_params = original_summary.get("evaluation_split", {}).get(
+    selected_params = frozen_thresholds or original_summary.get("evaluation_split", {}).get(
         "selected_filter_thresholds", {}
     )
     configured_params = strategy_config.get("rules", {}).get("filtered", {})
@@ -694,17 +726,25 @@ def run_experiments(root: Path, bootstrap_reps: int = 1000) -> dict:
 
     walk_forward_frames: dict[str, pd.DataFrame] = {}
     for name, signal_name in FILTER_SIGNALS.items():
-        folds, walkforward_oos = _walk_forward(
-            cycle_features,
-            signal_name,
-            name,
-            int(strategy_config.get("walk_forward", {}).get("min_train_months", MIN_TRAIN_MONTHS)),
-            int(strategy_config.get("walk_forward", {}).get("step_months", WF_STEP_MONTHS)),
-        )
+        if requested_mode == "real_options":
+            folds, walkforward_oos = [], pd.DataFrame()
+        else:
+            folds, walkforward_oos = _walk_forward(
+                cycle_features,
+                signal_name,
+                name,
+                int(strategy_config.get("walk_forward", {}).get("min_train_months", MIN_TRAIN_MONTHS)),
+                int(strategy_config.get("walk_forward", {}).get("step_months", WF_STEP_MONTHS)),
+            )
         pd.DataFrame(folds).to_csv(output / f"walkforward_{name.lower().replace(': ', '_').replace(' ', '_').replace('-', '_')}.csv", index=False)
         walk_forward_frames[name] = walkforward_oos
         development = cycle_features.loc[cycle_features["development"]]
-        threshold, development_sharpe = _select_threshold(development, signal_name)
+        if frozen_signal_thresholds and name in frozen_signal_thresholds:
+            threshold, development_sharpe = float(frozen_signal_thresholds[name]), float("nan")
+        elif requested_mode == "real_options":
+            raise ValueError(f"A previously frozen threshold is required for NSE signal {name!r}.")
+        else:
+            threshold, development_sharpe = _select_threshold(development, signal_name)
         strategies[name] = _apply_gate(
             source_always, cycle_features[signal_name], threshold, name
         )
@@ -807,8 +847,8 @@ def run_experiments(root: Path, bootstrap_reps: int = 1000) -> dict:
             "Core 1 reference: Ridge VRP only",
         }
     }
-    _save_charts(chart_strategies, heldout_ids, output)
-    _save_comparison_charts(chart_strategies, heldout_ids, matched, output)
+    _save_charts(chart_strategies, heldout_ids, output, mode_label)
+    _save_comparison_charts(chart_strategies, heldout_ids, matched, output, mode_label)
 
     original_full = pd.read_csv(reports / "strategy_comparison.csv")
     original_heldout = pd.read_csv(reports / "held_out_comparison.csv")
@@ -837,7 +877,7 @@ def run_experiments(root: Path, bootstrap_reps: int = 1000) -> dict:
                     "skipped_trades": pd.to_numeric(row.get("Skipped Trades"), errors="coerce"),
                     "source": report_name,
                     "data_mode": data_mode,
-                    "premium_provenance": "Original Core 1 report; simulated premiums are not NSE prices.",
+                    "premium_provenance": premium_provenance,
                 }
             )
     for _, row in metrics_table.iterrows():
@@ -856,7 +896,7 @@ def run_experiments(root: Path, bootstrap_reps: int = 1000) -> dict:
                     "skipped_trades": row["cycles"] - row["executed_cycles"],
                     "source": "Update 1 backtest",
                     "data_mode": data_mode,
-                    "premium_provenance": "Black-Scholes simulated premiums; not historical NSE option prices.",
+                    "premium_provenance": premium_provenance,
                 }
             )
     pd.DataFrame(consolidated_rows).to_csv(
@@ -865,7 +905,8 @@ def run_experiments(root: Path, bootstrap_reps: int = 1000) -> dict:
     metadata = {
         "data_mode": data_mode,
         "premium_mode": sorted(premium_modes),
-        "premium_provenance": "India VIX and Nifty historical observations; option premiums generated by Black-Scholes, not NSE historical option prices.",
+        "data_mode_label": mode_label,
+        "premium_provenance": premium_provenance,
         "source_rows": {"nifty": len(cash), "india_vix": len(vix), "option_quotes": len(options)},
         "date_range": {
             "start": str(pd.to_datetime(cash["date"]).min().date()),
@@ -889,7 +930,18 @@ def run_experiments(root: Path, bootstrap_reps: int = 1000) -> dict:
             "target": "forward 30-calendar-day VRP",
             "maturity_rule": "training entry date + 30 calendar days <= prediction entry date",
         },
-        "threshold_selection": "Candidate signal quantiles selected by net Sharpe on development cycles only; final held-out cycles were never used to set cutoffs.",
+        "threshold_selection": (
+            "Signal thresholds were frozen from simulated-premium development data; no thresholds were tuned on these matched cycles."
+            if frozen_signal_thresholds
+            else "Candidate signal quantiles selected by net Sharpe on development cycles only; final held-out cycles were never used to set cutoffs."
+        ),
+        "signal_evaluation_note": (
+            "Exploratory analysis on the previously seen 24-cycle NSE holdout."
+            if requested_mode == "real_options"
+            else "Matched 24-cycle comparison with thresholds frozen from the prior simulated-premium development sample."
+            if frozen_signal_thresholds
+            else "Simulated-premium development and holdout evaluation."
+        ),
         "original_filtered_reference": {
             "published_heldout_thresholds": selected_params,
             "published_rule_condition": condition,
@@ -914,7 +966,8 @@ def run_experiments(root: Path, bootstrap_reps: int = 1000) -> dict:
         json.dumps(metadata, indent=2, allow_nan=False, default=str) + "\n",
         encoding="utf-8",
     )
-    generate_animations(root)
+    if requested_mode == "simulated_bs":
+        generate_animations(root, reports_dir=reports)
     return {"output_dir": output, "metrics": metrics_table, "metadata": metadata, "tests": test_tables}
 
 
@@ -922,10 +975,16 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[3])
     parser.add_argument("--bootstrap-reps", type=int, default=1000)
+    parser.add_argument("--data-mode", required=True, choices=("real_options", "simulated_bs", "synthetic"))
+    parser.add_argument("--processed-dir", type=Path)
+    parser.add_argument("--reports-dir", type=Path)
     args = parser.parse_args()
     if args.bootstrap_reps < 100:
         parser.error("--bootstrap-reps must be at least 100")
-    result = run_experiments(args.root, args.bootstrap_reps)
+    result = run_experiments(
+        args.root, args.data_mode, args.bootstrap_reps,
+        processed_dir=args.processed_dir, reports_dir=args.reports_dir,
+    )
     print(f"Experiment outputs written to {result['output_dir']}")
     print(result["metrics"].query("sample == 'held_out'")[
         ["strategy", "net_pnl_inr", "annualized_vol_pct", "sharpe_ratio", "max_drawdown_pct"]

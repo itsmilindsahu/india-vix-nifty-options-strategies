@@ -99,6 +99,9 @@ def run_full_pipeline(
     reports_dir: str | Path | None = None,
     processed_dir: str | Path | None = None,
     force_synthetic: bool = False,
+    data_mode_override: str | None = None,
+    frozen_filter_params: dict | None = None,
+    options_start_date: str | None = None,
 ) -> dict:
     """Run full reproducible backtesting, statistical validation, and reporting pipeline."""
     cfg_dir = _repo_path(config_dir, "config")
@@ -116,7 +119,9 @@ def run_full_pipeline(
     config_hash = compute_config_hash([data_cfg_path, costs_cfg_path, strat_cfg_path])
     logger.info("Starting pipeline execution with config hash: %s", config_hash)
 
-    configured_mode = "synthetic" if force_synthetic else data_cfg.get("data_mode", "simulated_bs")
+    configured_mode = "synthetic" if force_synthetic else (
+        data_mode_override or data_cfg.get("data_mode", "simulated_bs")
+    )
     get_data_mode_label(configured_mode)
     data_paths = data_cfg.get("data_paths", {})
     raw_dir = _repo_path(data_paths.get("raw_dir"), "data/raw")
@@ -212,6 +217,10 @@ def run_full_pipeline(
                     vix_df,
                     strike_step=int(data_cfg.get("strike_step", 50)),
                 )
+                if options_start_date is not None:
+                    options_df = options_df[
+                        pd.to_datetime(options_df["date"]) >= pd.Timestamp(options_start_date)
+                    ].reset_index(drop=True)
                 data_mode = "simulated_bs"
                 data_source += " plus Black-Scholes simulated premiums"
 
@@ -251,6 +260,7 @@ def run_full_pipeline(
             options_df=options_df,
             strategy_name="straddle",
             rule_name=rule,
+            filter_params=(frozen_filter_params if rule == "filtered" else None),
         )
         trades_dict[rule] = df_trades
         metrics_dict[rule] = ts

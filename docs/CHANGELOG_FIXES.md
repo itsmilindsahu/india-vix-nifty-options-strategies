@@ -37,3 +37,13 @@ and starts 0.15% for both on 2026-04-01. Entry charges use the entry-date
 schedule; exercise STT uses the expiry-date schedule. An unmatched date now
 raises. The 2026 rate is cited to the NSE tax schedule page. Headline P&L
 movement will be reported after the full P0 rerun.
+
+## P0.4: mode-isolated reproducible reports
+
+Added `make real-comparison` to rebuild real-options and matched Black-Scholes
+outputs in separate processed/report directories. The runner uses the frozen
+Core 1 and Update 1 thresholds, validates each input's data mode, matches cycles
+by ID, and writes input/config/output hashes plus the Git commit to a manifest.
+The 24-cycle NSE signal analysis is explicitly exploratory and uses thresholds
+frozen from simulated-premium development data. The regenerated metric changes
+will be filled in after running the target.

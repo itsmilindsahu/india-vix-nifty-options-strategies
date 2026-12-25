@@ -3,8 +3,10 @@ import pandas as pd
 
 from vrp.experiments.new_filters import (
     _combined_predictions,
+    _premium_provenance,
     build_filter_features,
 )
+from vrp.experiments.real_vs_model import _trade_summary
 
 
 def _market_data(rows: int = 480) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -16,6 +18,26 @@ def _market_data(rows: int = 480) -> tuple[pd.DataFrame, pd.DataFrame]:
     cash = pd.DataFrame({"date": dates, "close": nifty})
     india_vix = pd.DataFrame({"date": dates, "close": vix})
     return cash, india_vix
+
+
+def test_filter_provenance_is_derived_from_explicit_mode():
+    assert _premium_provenance("real_options").startswith("NSE historical option")
+    assert "Black-Scholes" in _premium_provenance("simulated_bs")
+    assert "Synthetic" in _premium_provenance("synthetic")
+
+
+def test_real_comparison_rejects_trade_logs_from_another_mode(tmp_path):
+    path = tmp_path / "trades.csv"
+    pd.DataFrame({
+        "cycle_id": ["2025-01"], "entry_date": ["2024-12-31"],
+        "expiry_date": ["2025-01-30"], "data_mode": ["simulated_bs"],
+    }).to_csv(path, index=False)
+    try:
+        _trade_summary(path, "real_options")
+    except ValueError as error:
+        assert "does not match requested mode" in str(error)
+    else:
+        raise AssertionError("A simulated trade log must not be accepted as real-options input.")
 
 
 def test_daily_filter_signals_do_not_change_after_future_perturbation():
