@@ -786,6 +786,10 @@ def run_experiments(
     )
     strategies["Core 1: iron condor"] = condor
 
+    for frame in strategies.values():
+        frame["data_mode"] = requested_mode
+        frame["data_mode_label"] = mode_label
+
     for name, frame in strategies.items():
         filename = name.lower().replace(": ", "_").replace(" ", "_").replace("-", "_")
         frame.to_csv(output / f"trades_{filename}.csv", index=False)
