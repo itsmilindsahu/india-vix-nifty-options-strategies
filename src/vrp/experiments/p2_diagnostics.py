@@ -161,9 +161,14 @@ def compute_margin_stress(
 
         for _, day in daily.iterrows():
             dt = pd.Timestamp(day["date"])
-            straddle_mtm_pts = float(day["ce_settle"]) + float(day["pe_settle"])
-            unrealized_pnl = (entry_premium_pts - straddle_mtm_pts) * qty
             day_spot = float(spot_map.get(dt, spot_entry))
+            if dt == expiry:
+                # NSE UDiFF bhavcopy stores the underlying final settlement value
+                # in settle_price on expiry day; value expiring options intrinsically.
+                straddle_mtm_pts = max(day_spot - atm_strike, 0.0) + max(atm_strike - day_spot, 0.0)
+            else:
+                straddle_mtm_pts = float(day["ce_settle"]) + float(day["pe_settle"])
+            unrealized_pnl = (entry_premium_pts - straddle_mtm_pts) * qty
             day_margin = margin_pct_of_notional * day_spot * qty
 
             if unrealized_pnl < worst_mtm:

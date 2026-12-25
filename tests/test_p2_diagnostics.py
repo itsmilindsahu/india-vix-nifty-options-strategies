@@ -45,8 +45,8 @@ def test_black76_error_table_and_margin_stress():
             {"date": "2024-12-31", "expiry": "2025-01-30", "instrument": "IDO", "option_type": "PE", "strike": 24000.0, "settle_price": 300.0},
             {"date": "2025-01-15", "expiry": "2025-01-30", "instrument": "IDO", "option_type": "CE", "strike": 24000.0, "settle_price": 900.0},
             {"date": "2025-01-15", "expiry": "2025-01-30", "instrument": "IDO", "option_type": "PE", "strike": 24000.0, "settle_price": 100.0},
-            {"date": "2025-01-30", "expiry": "2025-01-30", "instrument": "IDO", "option_type": "CE", "strike": 24000.0, "settle_price": 500.0},
-            {"date": "2025-01-30", "expiry": "2025-01-30", "instrument": "IDO", "option_type": "PE", "strike": 24000.0, "settle_price": 0.0},
+            {"date": "2025-01-30", "expiry": "2025-01-30", "instrument": "IDO", "option_type": "CE", "strike": 24000.0, "settle_price": 24500.0},
+            {"date": "2025-01-30", "expiry": "2025-01-30", "instrument": "IDO", "option_type": "PE", "strike": 24000.0, "settle_price": 24500.0},
         ]
     )
     cash = pd.DataFrame(
