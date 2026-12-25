@@ -163,7 +163,7 @@ def run_real_comparison(root: Path = ROOT, bootstrap_reps: int = 1000, reuse_pip
     comparison = _write_matched_comparison(real_reports, model_reports)
     shutil.copy2(real_reports / "strategy_comparison.csv", real_reports / "comparison.csv")
     update_dir = real_reports / "update_1"
-    shutil.copy2(update_dir / "held_out_comparison.csv", real_reports / "update1_filters_comparison.csv")
+    shutil.copy2(update_dir / "heldout_comparison.csv", real_reports / "update1_filters_comparison.csv")
     update_trade_frames = []
     for path in sorted(update_dir.glob("trades_*.csv")):
         frame = pd.read_csv(path)
