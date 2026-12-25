@@ -206,8 +206,12 @@ def run_full_pipeline(
                     for path in unique_bhav_files
                 ]
                 futures_df = pd.concat(futures_dfs, ignore_index=True)
-                options_df.attrs["nifty_future_expiries"] = set(
-                    pd.to_datetime(futures_df["expiry"]).dropna().dt.normalize()
+                options_df.attrs["nifty_future_expiries"] = (
+                    pd.to_datetime(futures_df["expiry"])
+                    .dropna()
+                    .dt.strftime("%Y-%m-%d")
+                    .drop_duplicates()
+                    .tolist()
                 )
                 data_mode = "real_options"
                 data_source += " plus NSE bhavcopy"
