@@ -191,10 +191,19 @@ def run_full_pipeline(
                         "data_mode is real_options but no NSE bhavcopy files were found. "
                         "Place bhavcopy CSV/ZIP files in data/raw/bhavcopy/."
                     )
-                bhav_dfs = [load_bhavcopy_file(path) for path in sorted(set(bhav_files))]
+                unique_bhav_files = sorted(set(bhav_files))
+                bhav_dfs = [load_bhavcopy_file(path) for path in unique_bhav_files]
                 options_df = pd.concat(bhav_dfs, ignore_index=True)
                 if options_df.empty:
                     raise ValueError("NSE bhavcopy files were found but contained no usable option quotes.")
+                futures_dfs = [
+                    load_bhavcopy_file(path, instrument_filter="FUTIDX")
+                    for path in unique_bhav_files
+                ]
+                futures_df = pd.concat(futures_dfs, ignore_index=True)
+                options_df.attrs["nifty_future_expiries"] = set(
+                    pd.to_datetime(futures_df["expiry"]).dropna().dt.normalize()
+                )
                 data_mode = "real_options"
                 data_source += " plus NSE bhavcopy"
             else:

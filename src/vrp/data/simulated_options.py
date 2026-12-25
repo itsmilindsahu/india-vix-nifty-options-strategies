@@ -7,28 +7,12 @@ import pandas as pd
 
 from vrp.pricing.bs import bs_price
 from vrp.pricing.chain import round_strike
+from vrp.data.calendar import monthly_entry_dates, monthly_expiry_dates
 
 
 def _monthly_expiry_dates(trading_dates: pd.DatetimeIndex) -> list[pd.Timestamp]:
-    """Use the last monthly Tuesday since Sep 2025, and Thursday before then."""
-    dates = pd.DatetimeIndex(trading_dates).normalize().unique().sort_values()
-    if dates.empty:
-        return []
-
-    monthly_dates = []
-    for month in pd.period_range(dates[0].to_period("M"), dates[-1].to_period("M"), freq="M"):
-        standard_weekday = 1 if month >= pd.Period("2025-09", freq="M") else 3
-        target_expiry = month.end_time.normalize()
-        while target_expiry.day_of_week != standard_weekday:
-            target_expiry -= pd.Timedelta(days=1)
-        if target_expiry > dates[-1]:
-            continue
-        # Holiday rollback: use the last observed trading date on or before
-        # the standard expiry weekday.
-        month_dates = dates[(dates.to_period("M") == month) & (dates <= target_expiry)]
-        if not month_dates.empty:
-            monthly_dates.append(pd.Timestamp(month_dates[-1]))
-    return monthly_dates
+    """Compatibility wrapper around the shared monthly expiry calendar."""
+    return monthly_expiry_dates(trading_dates)
 
 
 def generate_simulated_option_chain(
@@ -48,11 +32,10 @@ def generate_simulated_option_chain(
         raise ValueError("Real VIX and Nifty series have no overlapping trading dates")
 
     trading_dates = pd.DatetimeIndex(merged["date"])
-    expiry_dates = _monthly_expiry_dates(trading_dates)
+    expiry_entry_pairs = monthly_entry_dates(trading_dates, _monthly_expiry_dates(trading_dates))
     records = []
-    for expiry in expiry_dates:
-        target_entry = expiry - pd.Timedelta(days=30)
-        entry_rows = merged[(merged["date"] >= target_entry) & (merged["date"] < expiry)]
+    for expiry, entry_date in expiry_entry_pairs:
+        entry_rows = merged[merged["date"] == entry_date]
         if entry_rows.empty:
             continue
         entry = entry_rows.iloc[0]

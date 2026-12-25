@@ -43,6 +43,18 @@ strike_step: 50
 # Target days prior to monthly expiry for entry (held to expiry)
 target_entry_offset_days: 30
 
+# Monthly expiry schedule used to distinguish monthly contracts from weekly
+# expiries. Holiday adjustments roll back to the preceding observed session.
+monthly_expiry_rules:
+  - effective_from: "2000-01-01"
+    effective_to: "2025-08-31"
+    weekday: "Thursday"
+    comment: "NIFTY monthly expiry remained last Thursday; NSE FAOP67338 deferred the proposed Monday change before implementation. https://nsearchives.nseindia.com/content/circulars/FAOP66938.pdf https://nsearchives.nseindia.com/content/circulars/FAOP67338.pdf"
+  - effective_from: "2025-09-01"
+    effective_to: "2099-12-31"
+    weekday: "Tuesday"
+    comment: "NSE FAOP68589: NIFTY weekly and monthly expiries move to Tuesday from September 2025. https://nsearchives.nseindia.com/content/circulars/FAOP68589.pdf"
+
 # Validation bounds
 validation:
   min_vix: 5.0

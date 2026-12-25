@@ -137,6 +137,8 @@ def parse_udiff_bhavcopy(
     accepted_instruments = {instrument_filter.upper()}
     if instrument_filter.upper() == "OPTIDX":
         accepted_instruments.add("IDO")
+    elif instrument_filter.upper() == "FUTIDX":
+        accepted_instruments.add("IDF")
     df = df[instrument_values.isin(accepted_instruments)]
 
     symbols = df[symb_col].astype(str).str.strip().str.upper()
@@ -156,11 +158,14 @@ def parse_udiff_bhavcopy(
     settle = pd.to_numeric(df[settle_col] if settle_col else close, errors="coerce").fillna(0.0)
     settle = np.where(settle > 0, settle, close)
 
-    opt_type_raw = df[opt_tp_col].astype(str).str.strip().str.upper() if opt_tp_col else pd.Series("CE", index=df.index)
+    opt_type_raw = df[opt_tp_col].fillna("").astype(str).str.strip().str.upper() if opt_tp_col else pd.Series("CE", index=df.index)
     # Map common representations: 'CALL'/'CE' -> 'CE', 'PUT'/'PE' -> 'PE'
     opt_type = opt_type_raw.map(lambda x: "CE" if "C" in x else ("PE" if "P" in x else x))
 
     underlying_close = pd.to_numeric(df[und_col] if und_col else np.nan, errors="coerce")
+    strike = pd.to_numeric(df[strk_col] if strk_col else 0.0, errors="coerce")
+    if instrument_filter.upper() == "FUTIDX":
+        strike = strike.fillna(0.0)
 
     out = pd.DataFrame(
         {
@@ -168,7 +173,7 @@ def parse_udiff_bhavcopy(
             "symbol": symbol_filter.upper(),
             "instrument": instrument_filter.upper(),
             "expiry": expiry_series,
-            "strike": pd.to_numeric(df[strk_col] if strk_col else 0.0, errors="coerce"),
+            "strike": strike,
             "option_type": opt_type,
             "open": pd.to_numeric(df[open_col] if open_col else 0.0, errors="coerce").fillna(0.0),
             "high": pd.to_numeric(df[high_col] if high_col else 0.0, errors="coerce").fillna(0.0),

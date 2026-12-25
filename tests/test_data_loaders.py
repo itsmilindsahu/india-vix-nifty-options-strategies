@@ -115,6 +115,11 @@ def test_parse_current_udiff_bhavcopy_filters_exact_nifty_index_options():
     assert parsed.loc[0, "settle_price"] == 275.0
     assert parsed.loc[0, "contracts"] == 250
 
+    futures = parse_udiff_bhavcopy(raw_df, symbol_filter="NIFTY", instrument_filter="FUTIDX")
+    assert len(futures) == 1
+    assert futures["instrument"].iloc[0] == "FUTIDX"
+    assert futures["expiry"].iloc[0] == pd.Timestamp("2026-11-23")
+
 
 def test_validate_vix_bounds_and_dups():
     good_vix = pd.DataFrame({

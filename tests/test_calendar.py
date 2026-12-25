@@ -54,6 +54,7 @@ def test_lot_size_uses_contract_expiry_not_entry(config_data_path):
         pd.Timestamp("2025-11-27"),
         pd.Timestamp("2025-12-29"),
         pd.Timestamp("2025-12-30"),
+        pd.Timestamp("2025-12-31"),
         pd.Timestamp("2026-01-27"),
     ])
 
@@ -70,6 +71,7 @@ def test_lot_size_uses_contract_expiry_not_entry(config_data_path):
 def test_monthly_expiry_derivation_and_holiday_shift(config_data_path):
     # Construct mock bhavcopy with weekly and monthly expiries, including a holiday-shifted expiry (Wednesday)
     trading_dates = pd.date_range("2023-01-01", "2023-03-31", freq="B")
+    trading_dates = trading_dates[trading_dates != pd.Timestamp("2023-01-26")]
     mock_bhavcopy = pd.DataFrame({
         "date": [pd.Timestamp("2023-01-02")] * 6,
         "expiry": [
@@ -78,7 +80,7 @@ def test_monthly_expiry_derivation_and_holiday_shift(config_data_path):
             pd.Timestamp("2023-01-25"),  # holiday shifted monthly (Wed, Republic day eve)
             pd.Timestamp("2023-02-09"),  # weekly
             pd.Timestamp("2023-02-23"),  # standard monthly (Thu)
-            pd.Timestamp("2023-03-29"),  # holiday shifted monthly (Wed)
+            pd.Timestamp("2023-03-30"),  # standard monthly (Thu)
         ],
         "strike": [18000.0] * 6,
         "option_type": ["CE"] * 6,
@@ -102,8 +104,8 @@ def test_monthly_expiry_derivation_and_holiday_shift(config_data_path):
     assert c2.weekday_name == "Thursday"
 
     assert c3.cycle_id == "2023-03"
-    assert c3.expiry_date == pd.Timestamp("2023-03-29")
-    assert c3.is_holiday_shifted is True
+    assert c3.expiry_date == pd.Timestamp("2023-03-30")
+    assert c3.is_holiday_shifted is False
 
 
 def test_simulated_and_empirical_calendar_share_tuesday_rule():
@@ -113,4 +115,21 @@ def test_simulated_and_empirical_calendar_share_tuesday_rule():
     assert pd.Timestamp("2025-08-28") in expiries
     assert pd.Timestamp("2025-09-30") in expiries
     assert pd.Timestamp("2025-10-28") in expiries
+
+
+def test_monthly_cycles_do_not_overlap_after_holiday_shift(config_data_path):
+    cal = ExpiryCalendar(config_data_path)
+    trading_dates = pd.date_range("2025-03-01", "2025-05-31", freq="B")
+    # April and May contain weekly expiries as well as their monthly expiry.
+    rows = []
+    for expiry in (pd.Timestamp("2025-04-17"), pd.Timestamp("2025-04-24"),
+                   pd.Timestamp("2025-05-08"), pd.Timestamp("2025-05-15"),
+                   pd.Timestamp("2025-05-22"), pd.Timestamp("2025-05-29")):
+        rows.append({"date": pd.Timestamp("2025-03-31"), "expiry": expiry,
+                     "strike": 22500.0, "option_type": "CE", "settle_price": 100.0})
+    cycles = cal.derive_monthly_cycles(
+        pd.DataFrame(rows), trading_calendar=trading_dates, target_offset_days=30
+    )
+    assert [c.expiry_date for c in cycles] == [pd.Timestamp("2025-04-24"), pd.Timestamp("2025-05-29")]
+    assert cycles[1].entry_actual_date > cycles[0].expiry_date
 

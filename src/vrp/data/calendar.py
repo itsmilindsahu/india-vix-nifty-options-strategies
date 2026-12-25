@@ -9,6 +9,71 @@ import pandas as pd
 import yaml
 
 
+def monthly_expiry_dates(
+    trading_calendar: pd.DatetimeIndex,
+    monthly_expiry_rules: Optional[List[dict]] = None,
+) -> List[pd.Timestamp]:
+    """Scheduled NIFTY monthly expiry dates with holiday rollback.
+
+    Monthly contracts used the last Thursday through August 2025 and the last
+    Tuesday from September 2025. A holiday expiry rolls back to the prior
+    trading date, using the supplied observed trading calendar.
+    """
+    dates = pd.DatetimeIndex(trading_calendar).normalize().unique().sort_values()
+    if dates.empty:
+        return []
+    rules = monthly_expiry_rules or [
+        {"effective_from": "2000-01-01", "effective_to": "2025-08-31", "weekday": "Thursday"},
+        {"effective_from": "2025-09-01", "effective_to": "2099-12-31", "weekday": "Tuesday"},
+    ]
+    weekday_numbers = {name: number for number, name in enumerate(
+        ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+    )}
+    results: List[pd.Timestamp] = []
+    for month in pd.period_range(dates[0].to_period("M"), dates[-1].to_period("M"), freq="M"):
+        month_end = month.end_time.normalize()
+        matching_rules = [
+            rule for rule in rules
+            if pd.Timestamp(rule["effective_from"]) <= month_end
+            and pd.Timestamp(rule["effective_to"]) >= month.start_time.normalize()
+        ]
+        if len(matching_rules) != 1:
+            raise ValueError(f"Expected one monthly expiry rule for {month}, found {len(matching_rules)}")
+        weekday_name = str(matching_rules[0]["weekday"]).title()
+        if weekday_name not in weekday_numbers:
+            raise ValueError(f"Unknown monthly expiry weekday: {weekday_name}")
+        weekday = weekday_numbers[weekday_name]
+        scheduled = month.end_time.normalize()
+        while scheduled.weekday() != weekday:
+            scheduled -= pd.Timedelta(days=1)
+        if scheduled > dates[-1]:
+            continue
+        prior_trading_days = dates[(dates <= scheduled) & (dates.to_period("M") == month)]
+        if len(prior_trading_days):
+            results.append(pd.Timestamp(prior_trading_days[-1]))
+    return results
+
+
+def monthly_entry_dates(
+    trading_calendar: pd.DatetimeIndex,
+    expiries: List[pd.Timestamp],
+    target_offset_days: int = 30,
+) -> List[Tuple[pd.Timestamp, pd.Timestamp]]:
+    """Pair monthly expiries with first feasible entries and prevent overlap."""
+    dates = pd.DatetimeIndex(trading_calendar).normalize().unique().sort_values()
+    pairs: List[Tuple[pd.Timestamp, pd.Timestamp]] = []
+    previous_expiry: Optional[pd.Timestamp] = None
+    for expiry in expiries:
+        target = pd.Timestamp(expiry) - pd.Timedelta(days=target_offset_days)
+        if previous_expiry is not None:
+            target = max(target, previous_expiry + pd.Timedelta(days=1))
+        valid = dates[(dates >= target) & (dates < expiry)]
+        previous_expiry = pd.Timestamp(expiry)
+        if len(valid):
+            pairs.append((pd.Timestamp(expiry), pd.Timestamp(valid[0])))
+    return pairs
+
+
 @dataclass
 class ExpiryCycle:
     """Represents a single monthly expiry cycle."""
@@ -26,11 +91,12 @@ class ExpiryCycle:
 class ExpiryCalendar:
     """
     Derives the empirical monthly expiry calendar directly from trading data.
-    Does not assume hard-coded weekday rules.
+    Uses the exchange monthly expiry schedule in config/data.yaml.
     """
 
     def __init__(self, config_path: Optional[Union[str, Path]] = None):
         self.lot_size_schedule: List[dict] = []
+        self.monthly_expiry_schedule: List[dict] = []
         if config_path:
             self._load_config(config_path)
 
@@ -40,6 +106,7 @@ class ExpiryCalendar:
             with open(path, "r", encoding="utf-8") as f:
                 data = yaml.safe_load(f)
                 self.lot_size_schedule = data.get("lot_sizes", [])
+                self.monthly_expiry_schedule = data.get("monthly_expiry_rules", [])
 
     def get_lot_size(self, date: pd.Timestamp) -> int:
         """Retrieve historical Nifty 50 lot size for a given date."""
@@ -64,8 +131,10 @@ class ExpiryCalendar:
         if bhavcopy_df.empty or "expiry" not in bhavcopy_df.columns:
             return []
 
-        # Unique expiry dates present in bhavcopy
-        expiries = pd.Series(pd.to_datetime(bhavcopy_df["expiry"].unique())).sort_values().reset_index(drop=True)
+        # Observed option/future expiries only validate the explicit scheduled
+        # monthly expiry calendar. Final weekly expiries cannot win by being
+        # the maximum expiry observed in a month.
+        observed_option_expiries = set(pd.to_datetime(bhavcopy_df["expiry"].unique()).normalize())
 
         # Unique trading dates in dataset
         if trading_calendar is None or len(trading_calendar) == 0:
@@ -73,25 +142,29 @@ class ExpiryCalendar:
         else:
             trading_dates = pd.DatetimeIndex(trading_calendar).sort_values()
 
-        # Group expiries by year-month and take the last expiry in each month
-        expiry_df = pd.DataFrame({"expiry": expiries})
-        expiry_df["year_month"] = expiry_df["expiry"].dt.to_period("M").astype(str)
-        monthly_expiries = expiry_df.groupby("year_month")["expiry"].max().reset_index()
+        scheduled_expiries = monthly_expiry_dates(trading_dates, self.monthly_expiry_schedule or None)
+        futures_expiries = bhavcopy_df.attrs.get("nifty_future_expiries")
+        if futures_expiries is not None:
+            futures_expiries = set(pd.to_datetime(list(futures_expiries)).normalize())
 
         cycles: List[ExpiryCycle] = []
-        for _, row in monthly_expiries.iterrows():
-            cycle_id = str(row["year_month"])
-            exp_date = pd.to_datetime(row["expiry"])
-
-            # Target entry date is ~target_offset_days before expiry
+        selected_expiries = [
+            expiry for expiry in scheduled_expiries
+            if expiry in observed_option_expiries
+            and (futures_expiries is None or expiry in futures_expiries)
+        ]
+        cycle_dates = monthly_entry_dates(trading_dates, selected_expiries, target_offset_days)
+        for exp_date, entry_actual in cycle_dates:
+            cycle_id = str(exp_date.to_period("M"))
             target_entry = exp_date - pd.Timedelta(days=target_offset_days)
+            if cycles and entry_actual <= cycles[-1].expiry_date:
+                raise AssertionError(
+                    f"Monthly cycles overlap: {cycles[-1].cycle_id} expires "
+                    f"{cycles[-1].expiry_date.date()} and {cycle_id} enters {entry_actual.date()}"
+                )
 
-            # Find actual entry date: first trading day >= target_entry and < exp_date
-            valid_entry_days = trading_dates[(trading_dates >= target_entry) & (trading_dates < exp_date)]
-            if len(valid_entry_days) == 0:
+            if entry_actual >= exp_date:
                 continue
-
-            entry_actual = valid_entry_days[0]
             cal_days = (exp_date - entry_actual).days
 
             # Count trading days in [entry_actual, exp_date]
