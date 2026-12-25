@@ -31,6 +31,7 @@ from vrp.stats.bootstrap import (
     bootstrap_paired_sharpe_diff_ci,
     bootstrap_sharpe_and_pnl_ci,
 )
+from vrp.stats.concentration import compute_concentration_tables
 
 LOGGER = logging.getLogger(__name__)
 CAPITAL_INR = 5_000_000.0
@@ -849,6 +850,14 @@ def run_experiments(
     )
     test_tables["holm_hypothesis_count"] = len(test_tables)
     test_tables.to_csv(output / "statistical_tests.csv", index=False)
+
+    conc_summary, conc_loo = compute_concentration_tables(
+        {name: strategies[name] for name in test_strategy_names if name in strategies},
+        source_always,
+        heldout_ids,
+    )
+    conc_summary.to_csv(output / "concentration_summary.csv", index=False)
+    conc_loo.to_csv(output / "leave_one_out.csv", index=False)
 
     regime_strategies = dict(strategies)
     selected_name = "Core 1: original filtered (selected development thresholds)"
