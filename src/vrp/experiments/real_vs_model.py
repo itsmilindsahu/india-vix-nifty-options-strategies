@@ -143,6 +143,7 @@ def run_real_comparison(root: Path = ROOT, bootstrap_reps: int = 1000) -> dict:
             frozen_filter_params=frozen_thresholds,
             options_start_date=("2024-11-01" if mode == "simulated_bs" else None),
             expiry_start_date="2024-12-01",
+            fixed_window_report=True,
         )
         experiment_results[mode] = run_experiments(
             root,

@@ -103,6 +103,7 @@ def run_full_pipeline(
     frozen_filter_params: dict | None = None,
     options_start_date: str | None = None,
     expiry_start_date: str | None = None,
+    fixed_window_report: bool = False,
 ) -> dict:
     """Run full reproducible backtesting, statistical validation, and reporting pipeline."""
     cfg_dir = _repo_path(config_dir, "config")
@@ -301,12 +302,15 @@ def run_full_pipeline(
     walk_forward_step_cycles = int(walk_forward_cfg.get("step_months", 12))
     if requested_held_out_months < 1:
         raise ValueError("walk_forward.held_out_months must be at least one.")
-    held_out_months, min_train_cycles = _resolve_evaluation_window_sizes(
-        total_cycles=len(all_cycles),
-        requested_held_out_cycles=requested_held_out_months,
-        configured_min_train_cycles=configured_min_train_cycles,
-        step_cycles=walk_forward_step_cycles,
-    )
+    if fixed_window_report:
+        held_out_months, min_train_cycles = len(all_cycles), 0
+    else:
+        held_out_months, min_train_cycles = _resolve_evaluation_window_sizes(
+            total_cycles=len(all_cycles),
+            requested_held_out_cycles=requested_held_out_months,
+            configured_min_train_cycles=configured_min_train_cycles,
+            step_cycles=walk_forward_step_cycles,
+        )
     if held_out_months != requested_held_out_months or min_train_cycles != configured_min_train_cycles:
         logger.warning(
             "Short history: using %d held-out cycles and %d minimum training cycles "
@@ -316,20 +320,17 @@ def run_full_pipeline(
             requested_held_out_months,
             configured_min_train_cycles,
         )
-    wf_optimizer = WalkForwardOptimizer(
-        engine,
-        min_train_cycles=min_train_cycles,
-        step_cycles=walk_forward_step_cycles,
+    wf_optimizer = None if fixed_window_report else WalkForwardOptimizer(
+        engine, min_train_cycles=min_train_cycles, step_cycles=walk_forward_step_cycles
     )
     held_out_cycles = all_cycles[-held_out_months:]
     if not held_out_cycles:
         raise ValueError("The configured held-out period contains no complete monthly cycles.")
     first_held_out_entry = min(cycle.entry_actual_date for cycle in held_out_cycles)
-    development_cycles = [
-        cycle for cycle in all_cycles
-        if cycle.expiry_date < first_held_out_entry
+    development_cycles = [] if fixed_window_report else [
+        cycle for cycle in all_cycles if cycle.expiry_date < first_held_out_entry
     ]
-    if len(development_cycles) < min_train_cycles + 1 or not held_out_cycles:
+    if (not fixed_window_report and len(development_cycles) < min_train_cycles + 1) or not held_out_cycles:
         raise ValueError(
             "The held-out split requires at least one more development cycle than the "
             f"minimum training window ({min_train_cycles}) and one held-out cycle; "
@@ -337,23 +338,29 @@ def run_full_pipeline(
         )
     development_cycle_ids = {cycle.cycle_id for cycle in development_cycles}
     held_out_cycle_ids = {cycle.cycle_id for cycle in held_out_cycles}
-    selected_filter_params, selected_development_sharpe = wf_optimizer.select_parameters(
-        cash_df=cash_df,
-        vix_df=vix_df,
-        options_df=options_df,
-        cycle_ids=development_cycle_ids,
-        strategy_name="straddle",
-        rule_name="filtered",
-    )
-    development_trades, development_ts = engine.run_backtest(
-        cash_df=cash_df,
-        vix_df=vix_df,
-        options_df=options_df,
-        strategy_name="straddle",
-        rule_name="filtered",
-        filter_params=selected_filter_params,
-        cycle_ids=development_cycle_ids,
-    )
+    if fixed_window_report:
+        selected_filter_params = frozen_filter_params or strat_cfg.get("rules", {}).get("filtered", {})
+        selected_development_sharpe = 0.0
+        development_trades = pd.DataFrame()
+        development_ts = compute_performance_metrics(pd.Series(dtype=float))
+    else:
+        selected_filter_params, selected_development_sharpe = wf_optimizer.select_parameters(
+            cash_df=cash_df,
+            vix_df=vix_df,
+            options_df=options_df,
+            cycle_ids=development_cycle_ids,
+            strategy_name="straddle",
+            rule_name="filtered",
+        )
+        development_trades, development_ts = engine.run_backtest(
+            cash_df=cash_df,
+            vix_df=vix_df,
+            options_df=options_df,
+            strategy_name="straddle",
+            rule_name="filtered",
+            filter_params=selected_filter_params,
+            cycle_ids=development_cycle_ids,
+        )
     held_out_trades, held_out_ts = engine.run_backtest(
         cash_df=cash_df,
         vix_df=vix_df,
@@ -387,14 +394,17 @@ def run_full_pipeline(
         rule_name="always_sell",
         cycle_ids=held_out_cycle_ids,
     )
-    wf_trades, wf_folds, wf_ts = wf_optimizer.run_walkforward(
-        cash_df=cash_df,
-        vix_df=vix_df,
-        options_df=options_df,
-        strategy_name="straddle",
-        rule_name="filtered",
-        cycle_ids=development_cycle_ids,
-    )
+    if fixed_window_report:
+        wf_trades, wf_folds, wf_ts = pd.DataFrame(), [], compute_performance_metrics(pd.Series(dtype=float))
+    else:
+        wf_trades, wf_folds, wf_ts = wf_optimizer.run_walkforward(
+            cash_df=cash_df,
+            vix_df=vix_df,
+            options_df=options_df,
+            strategy_name="straddle",
+            rule_name="filtered",
+            cycle_ids=development_cycle_ids,
+        )
 
     # 6. Statistical Significance & Multiple Testing
     # Hansen SPA: Benchmark 1 = always_sell
@@ -598,10 +608,10 @@ def run_full_pipeline(
             "requested_held_out_months": requested_held_out_months,
             "walk_forward_min_train_cycles": min_train_cycles,
             "development_cycles": len(development_cycles),
-            "development_cycle_range": [
-                development_cycles[0].cycle_id,
-                development_cycles[-1].cycle_id,
-            ],
+            "development_cycle_range": (
+                [development_cycles[0].cycle_id, development_cycles[-1].cycle_id]
+                if development_cycles else []
+            ),
             "held_out_cycles": len(held_out_cycles),
             "held_out_cycle_range": [
                 held_out_cycles[0].cycle_id,
@@ -611,6 +621,10 @@ def run_full_pipeline(
             "development_selection_sharpe": selected_development_sharpe,
             "development_metrics": development_ts.to_dict(),
             "held_out_metrics": held_out_ts.to_dict(),
+            "evaluation_note": (
+                "Fixed 24-cycle matched comparison; filter thresholds were supplied frozen and no walk-forward fitting was performed."
+                if fixed_window_report else "Walk-forward evaluation on the configured holdout."
+            ),
         },
         "strategy_comparison": strat_comp_df.to_dict(orient="records"),
         "held_out_comparison": held_out_comp_df.to_dict(orient="records"),
