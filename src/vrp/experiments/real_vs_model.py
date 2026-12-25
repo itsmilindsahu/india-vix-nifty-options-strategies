@@ -85,7 +85,7 @@ def _write_matched_comparison(real_dir: Path, model_dir: Path) -> pd.DataFrame:
     return summary
 
 
-def run_real_comparison(root: Path = ROOT, bootstrap_reps: int = 1000) -> dict:
+def run_real_comparison(root: Path = ROOT, bootstrap_reps: int = 1000, reuse_pipeline: bool = False) -> dict:
     root = root.resolve()
     reports_root = root / "reports"
     archive = root / "reports_archive_before_fixes.zip"
@@ -106,13 +106,14 @@ def run_real_comparison(root: Path = ROOT, bootstrap_reps: int = 1000) -> dict:
 
     real_reports = reports_root / "real_options_24_cycles"
     model_reports = reports_root / "simulated_bs"
-    for destination in (real_reports, model_reports):
-        destination = destination.resolve()
-        if not destination.is_relative_to(reports_root.resolve()):
-            raise ValueError(f"Refusing to replace report path outside reports/: {destination}")
-        if destination.exists():
-            shutil.rmtree(destination)
-        destination.mkdir(parents=True)
+    if not reuse_pipeline:
+        for destination in (real_reports, model_reports):
+            destination = destination.resolve()
+            if not destination.is_relative_to(reports_root.resolve()):
+                raise ValueError(f"Refusing to replace report path outside reports/: {destination}")
+            if destination.exists():
+                shutil.rmtree(destination)
+            destination.mkdir(parents=True)
 
     input_paths = [
         root / "config" / "data.yaml",
@@ -135,16 +136,20 @@ def run_real_comparison(root: Path = ROOT, bootstrap_reps: int = 1000) -> dict:
     }
     experiment_results = {}
     for mode, (processed, reports) in mode_paths.items():
-        run_full_pipeline(
-            config_dir=root / "config",
-            reports_dir=reports,
-            processed_dir=processed,
-            data_mode_override=mode,
-            frozen_filter_params=frozen_thresholds,
-            options_start_date=("2024-11-01" if mode == "simulated_bs" else None),
-            expiry_start_date="2024-12-01",
-            fixed_window_report=True,
-        )
+        if reuse_pipeline:
+            if not (processed / "options.parquet").is_file() or not (reports / "summary.json").is_file():
+                raise FileNotFoundError(f"Cannot resume {mode}; processed data or pipeline summary is missing.")
+        else:
+            run_full_pipeline(
+                config_dir=root / "config",
+                reports_dir=reports,
+                processed_dir=processed,
+                data_mode_override=mode,
+                frozen_filter_params=frozen_thresholds,
+                options_start_date=("2024-11-01" if mode == "simulated_bs" else None),
+                expiry_start_date="2024-12-01",
+                fixed_window_report=True,
+            )
         experiment_results[mode] = run_experiments(
             root,
             mode,
@@ -216,10 +221,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=ROOT)
     parser.add_argument("--bootstrap-reps", type=int, default=1000)
+    parser.add_argument("--reuse-pipeline", action="store_true")
     args = parser.parse_args()
     if args.bootstrap_reps < 100:
         parser.error("--bootstrap-reps must be at least 100")
-    result = run_real_comparison(args.root, args.bootstrap_reps)
+    result = run_real_comparison(args.root, args.bootstrap_reps, args.reuse_pipeline)
     print(f"Real reports: {result['real_reports']}")
     print(f"Mode comparison manifest: {result['manifest']}")
 

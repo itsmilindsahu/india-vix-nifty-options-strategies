@@ -644,7 +644,7 @@ def run_experiments(
     if requested_mode == "real_options" or (frozen_signal_thresholds and len(source_always) <= heldout_months):
         heldout_months = len(source_always)
     if len(source_always) <= heldout_months:
-        if requested_mode != "real_options":
+        if not frozen_signal_thresholds:
             raise ValueError("There are too few reference cycles to create development and held-out periods.")
     source_always["cycle_id"] = source_always["cycle_id"].astype(str)
     heldout_ids = set(source_always.tail(heldout_months)["cycle_id"])
